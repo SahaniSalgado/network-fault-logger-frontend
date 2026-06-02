@@ -1,267 +1,206 @@
 import { BiNetworkChart } from "react-icons/bi";
+import { useState, useEffect } from "react";
 
 export default function CreateFaultPage() {
+
+    // LOCATION STATES
+    const [locationName, setLocationName] = useState("");
+    const [latitude, setLatitude] = useState("");
+    const [longitude, setLongitude] = useState("");
+    const [locationLoading, setLocationLoading] = useState(false);
+
+    // GET LOCATION FUNCTION
+    const getCurrentLocation = () => {
+
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by this browser.");
+            return;
+        }
+
+        setLocationLoading(true);
+
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                try {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    // store coordinates
+                    setLatitude(lat);
+                    setLongitude(lon);
+
+                    // reverse geocoding
+                    const response = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`
+                    );
+
+                    const data = await response.json();
+
+                    setLocationName(data.display_name);
+
+                } catch (error) {
+                    console.error(error);
+                }
+
+                setLocationLoading(false);
+            },
+            (error) => {
+                console.error(error);
+                alert("Unable to retrieve location.");
+                setLocationLoading(false);
+            }
+        );
+    };
+
+    // AUTO FETCH ON PAGE LOAD
+    useEffect(() => {
+        getCurrentLocation();
+    }, []);
+
     return (
-        <div>
+        <div className="min-h-screen flex flex-col bg-[linear-gradient(-45deg,#023EBA,#064E3B,#0A2342)] bg-[length:400%_400%] animate-gradient ">
 
-            <div className="min-h-screen flex flex-col bg-[linear-gradient(-45deg,#023EBA,#064E3B,#0A2342)] bg-[length:400%_400%] animate-gradient">
+            {/* NAVBAR */}
+            <nav className="w-full h-[70px] flex items-center justify-between px-6 bg-white/10 backdrop-blur-md shadow-md fixed top-0 left-0 z-10">
 
-                {/* NAVBAR */}
-                <nav className="w-full h-[70px] flex items-center justify-between px-6 bg-white/10 backdrop-blur-md shadow-md fixed top-0 left-0 z-10">
+                <div className="flex items-center">
+                    <img
+                        src="/SLTLogo.png"
+                        alt="SLT Mobitel Logo"
+                        className="h-[45px]"
+                    />
+                </div>
 
-                    {/* Logo */}
-                    <div className="flex items-center">
-                        <img
-                            src="/SLTLogo.png"
-                            alt="SLT Mobitel Logo"
-                            className="h-[45px] object-contain"
-                        />
-                    </div>
+                <div className="text-white font-semibold text-lg flex items-center gap-2">
+                    <BiNetworkChart /> NF Logger System
+                </div>
 
-                    <div className="text-white font-semibold text-lg flex items-center gap-2">
-                       <BiNetworkChart/> NF Logger System
-                    </div>
+            </nav>
 
-                </nav>
+            {/* CONTENT */}
+            <div className="w-full flex-1 pt-[110px] px-6 pb-10">
 
-                {/* PAGE CONTENT */}
-                <div className="w-full flex-1 pt-[110px] px-6 pb-10">
+                <h1 className="text-3xl font-bold text-white mx-10">
+                    Create Fault Record
+                </h1>
 
-                    {/* PAGE HEADER */}
-                    <div className="mb-8">
+                <p className="text-white/70 mt-2 mx-10">
+                    Submit network fault repair information
+                </p>
 
-                        <h1 className="text-4xl font-bold text-white">
-                            Create Fault Record
-                        </h1>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 mx-10">
 
-                        <p className="text-white/70 mt-2">
-                            Submit network fault repair information
-                        </p>
+                    {/* LEFT SIDE */}
+                    <div className="lg:col-span-2 flex flex-col gap-8">
 
-                    </div>
+                        {/* FAULT DETAILS */}
+                        <div className="bg-white/10 p-6 rounded-3xl">
 
-                    {/* MAIN GRID */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <h2 className="text-white text-2xl mb-5">
+                                Fault Details
+                            </h2>
 
-                        {/* LEFT SIDE */}
-                        <div className="lg:col-span-2 flex flex-col gap-8">
+                            <div className="grid md:grid-cols-2 gap-4">
 
-                            {/* FAULT DETAILS */}
-                            <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 p-6">
+                                <select className="p-3 rounded-xl bg-white/10 text-white">
+                                    <option>Cable Damage</option>
+                                    <option>Fiber Cut</option>
+                                    <option>Signal Failure</option>
+                                </select>
 
-                                <h2 className="text-2xl text-white font-semibold mb-6">
-                                    Fault Details
-                                </h2>
+                                <select className="p-3 rounded-xl bg-white/10 text-white">
+                                    <option>Pending</option>
+                                    <option>Completed</option>
+                                </select>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                                    {/* Fault Type */}
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Fault Type
-                                        </label>
-
-                                        <select className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none">
-
-                                            <option className="text-black">
-                                                Cable Damage
-                                            </option>
-
-                                            <option className="text-black">
-                                                Fiber Cut
-                                            </option>
-
-                                            <option className="text-black">
-                                                Signal Failure
-                                            </option>
-
-                                        </select>
-                                    </div>
-
-                                    {/* Status */}
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Status
-                                        </label>
-
-                                        <select className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none">
-
-                                            <option className="text-black">
-                                                Pending
-                                            </option>
-
-                                            <option className="text-black">
-                                                Completed
-                                            </option>
-
-                                        </select>
-                                    </div>
-
-                                    {/* Repair Date */}
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Repair Date
-                                        </label>
-
-                                        <input
-                                            type="date"
-                                            className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none"
-                                        />
-                                    </div>
-
-                                </div>
-
-                                {/* DESCRIPTION */}
-                                <div className="mt-5">
-
-                                    <label className="text-white/70 text-sm">
-                                        Fault Description
-                                    </label>
-
-                                    <textarea
-                                        rows="5"
-                                        placeholder="Describe the fault..."
-                                        className="w-full mt-2 rounded-2xl p-4 bg-white/10 border border-white/20 text-white outline-none resize-none"
-                                    ></textarea>
-
-                                </div>
+                                <input type="date" className="p-3 rounded-xl bg-white/10 text-white" />
 
                             </div>
 
-                            {/* IMAGE UPLOAD */}
-                            <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 p-6">
+                            <textarea
+                                rows="5"
+                                placeholder="Fault Description"
+                                className="w-full mt-4 p-4 rounded-xl bg-white/10 text-white"
+                            />
 
-                                <h2 className="text-2xl text-white font-semibold mb-6">
-                                    Repair Images
-                                </h2>
+                        </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* IMAGES */}
+                        <div className="bg-white/10 p-6 rounded-3xl">
 
-                                    {/* BEFORE IMAGE */}
-                                    <div>
+                            <h2 className="text-white text-2xl mb-5">
+                                Repair Images
+                            </h2>
 
-                                        <label className="text-white/70 text-sm">
-                                            Before Repair
-                                        </label>
+                            <div className="grid md:grid-cols-2 gap-4">
 
-                                        <div className="mt-2 h-[180px] border-2 border-dashed border-white/20 rounded-2xl flex items-center justify-center text-white/60">
-                                            <input type="file" />
-                                        </div>
-
-                                    </div>
-
-                                    {/* AFTER IMAGE */}
-                                    <div>
-
-                                        <label className="text-white/70 text-sm">
-                                            After Repair
-                                        </label>
-
-                                        <div className="mt-2 h-[180px] border-2 border-dashed border-white/20 rounded-2xl flex items-center justify-center text-white/60">
-                                            <input type="file" />
-                                        </div>
-
-                                    </div>
-
-                                </div>
+                                <input type="file" className="text-white" />
+                                <input type="file" className="text-white" />
 
                             </div>
 
                         </div>
 
-                        {/* RIGHT SIDE */}
-                        <div className="flex flex-col gap-8">
+                    </div>
 
-                            {/* GPS LOCATION */}
-                            <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 p-6">
+                    {/* RIGHT SIDE */}
+                    <div className="flex flex-col gap-8">
 
-                                <h2 className="text-2xl text-white font-semibold mb-6">
-                                    GPS Location
-                                </h2>
+                        {/* LOCATION */}
+                        <div className="bg-white/10 p-6 rounded-3xl">
 
-                                <div className="flex flex-col gap-5">
+                            <h2 className="text-white text-2xl mb-4">
+                                Current Location
+                            </h2>
 
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Latitude
-                                        </label>
+                            <div className="bg-white/5 p-4 rounded-xl text-white">
 
-                                        <input
-                                            type="text"
-                                            placeholder="Latitude"
-                                            className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Longitude
-                                        </label>
-
-                                        <input
-                                            type="text"
-                                            placeholder="Longitude"
-                                            className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none"
-                                        />
-                                    </div>
-
-                                    <button className="w-full h-[50px] rounded-xl bg-cyan-500 hover:bg-cyan-400 transition-all font-semibold text-white">
-                                        Get Current Location
-                                    </button>
-
-                                </div>
+                                {locationLoading ? (
+                                    <p>📍 Detecting location...</p>
+                                ) : (
+                                    <p>{locationName || "Location not available"}</p>
+                                )}
 
                             </div>
 
-                            {/* TECHNICIAN DETAILS */}
-                            <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 p-6">
+                            <button
+                                onClick={getCurrentLocation}
+                                className="w-full mt-4 p-3 bg-cyan-500 rounded-xl text-white"
+                            >
+                                Refresh Location
+                            </button>
 
-                                <h2 className="text-2xl text-white font-semibold mb-6">
-                                    Technician Details
-                                </h2>
+                        </div>
 
-                                <div className="flex flex-col gap-5">
+                        {/* TECHNICIAN */}
+                        <div className="bg-white/10 p-6 rounded-3xl">
 
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Technician Name
-                                        </label>
+                            <h2 className="text-white text-2xl mb-4">
+                                Technician Details
+                            </h2>
 
-                                        <input
-                                            type="text"
-                                            placeholder="Enter Technician Name"
-                                            className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none"
-                                        />
-                                    </div>
+                            <input
+                                placeholder="Name"
+                                className="w-full p-3 mb-3 rounded-xl bg-white/10 text-white"
+                            />
 
-                                    <div>
-                                        <label className="text-white/70 text-sm">
-                                            Employee ID
-                                        </label>
+                            <input
+                                placeholder="Employee ID"
+                                className="w-full p-3 rounded-xl bg-white/10 text-white"
+                            />
 
-                                        <input
-                                            type="text"
-                                            placeholder="Enter Employee ID"
-                                            className="w-full h-[50px] mt-2 rounded-xl px-4 bg-white/10 border border-white/20 text-white outline-none"
-                                        />
-                                    </div>
+                        </div>
 
-                                </div>
+                        {/* ACTION */}
+                        <div className="flex gap-3">
 
-                            </div>
+                            <button className="flex-1 p-3 bg-white/10 text-white rounded-xl">
+                                Cancel
+                            </button>
 
-                            {/* ACTION BUTTONS */}
-                            <div className="flex gap-4">
-
-                                <button className="flex-1 h-[50px] rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-all">
-                                    Cancel
-                                </button>
-
-                                <button className="flex-1 h-[50px] rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-500 transition-all">
-                                    Submit
-                                </button>
-
-                            </div>
+                            <button className="flex-1 p-3 bg-blue-600 text-white rounded-xl">
+                                Submit
+                            </button>
 
                         </div>
 
@@ -272,5 +211,5 @@ export default function CreateFaultPage() {
             </div>
 
         </div>
-    )
+    );
 }
