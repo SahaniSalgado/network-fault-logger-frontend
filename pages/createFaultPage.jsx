@@ -1,6 +1,7 @@
 import { BiNetworkChart } from "react-icons/bi";
 import { useState, useEffect } from "react";
 
+
 export default function CreateFaultPage() {
 
     // LOCATION STATES
@@ -8,6 +9,8 @@ export default function CreateFaultPage() {
     const [latitude, setLatitude] = useState("");
     const [longitude, setLongitude] = useState("");
     const [locationLoading, setLocationLoading] = useState(false);
+    const [beforeImage, setBeforeImage] = useState(null);
+    const [afterImage, setAfterImage] = useState(null);
 
     // GET LOCATION FUNCTION
     const getCurrentLocation = () => {
@@ -103,14 +106,14 @@ export default function CreateFaultPage() {
                             <div className="grid md:grid-cols-2 gap-4">
 
                                 <select className="p-3 rounded-xl bg-white/10 text-white">
-                                    <option>Cable Damage</option>
-                                    <option>Fiber Cut</option>
-                                    <option>Signal Failure</option>
+                                    <option className="text-sky-950">Cable Damage</option>
+                                    <option className="text-sky-950">Fiber Cut</option>
+                                    <option className="text-sky-950">Signal Failure</option>
                                 </select>
 
                                 <select className="p-3 rounded-xl bg-white/10 text-white">
-                                    <option>Pending</option>
-                                    <option>Completed</option>
+                                    <option className="text-sky-950">Pending</option>
+                                    <option className="text-sky-950">Completed</option>
                                 </select>
 
                                 <input type="date" className="p-3 rounded-xl bg-white/10 text-white" />
@@ -125,21 +128,104 @@ export default function CreateFaultPage() {
 
                         </div>
 
+
                         {/* IMAGES */}
-                        <div className="bg-white/10 p-6 rounded-3xl">
+                        <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 p-6">
 
-                            <h2 className="text-white text-2xl mb-5">
-                                Repair Images
-                            </h2>
+    <h2 className="text-2xl text-white font-semibold mb-6">
+        Repair Images
+    </h2>
 
-                            <div className="grid md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                                <input type="file" className="text-white" />
-                                <input type="file" className="text-white" />
+        {/* BEFORE IMAGE */}
+        <div>
+            <label className="text-white/70 text-sm block mb-2">
+                Before Repair
+            </label>
 
-                            </div>
+            <label className="cursor-pointer">
 
+                <div className="h-[220px] border-2 border-dashed border-white/20 rounded-2xl overflow-hidden flex items-center justify-center hover:bg-white/5 transition-all">
+
+                    {beforeImage ? (
+                        <img
+                            src={URL.createObjectURL(beforeImage)}
+                            alt="Before Repair"
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <div className="flex flex-col items-center text-white/60">
+                            <span className="text-5xl">📷</span>
+                            <p className="mt-2 font-medium">
+                                Upload Before Image
+                            </p>
+                            <p className="text-xs text-white/40">
+                                Click to select image
+                            </p>
                         </div>
+                    )}
+
+                </div>
+
+                <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => setBeforeImage(e.target.files[0])}
+                />
+
+            </label>
+        </div>
+
+        {/* AFTER IMAGE */}
+        <div>
+            <label className="text-white/70 text-sm block mb-2">
+                After Repair
+            </label>
+
+            <label className="cursor-pointer">
+
+                <div className="h-[220px] border-2 border-dashed border-white/20 rounded-2xl overflow-hidden flex items-center justify-center hover:bg-white/5 transition-all">
+
+                    {afterImage ? (
+                        <img
+                            src={URL.createObjectURL(afterImage)}
+                            alt="After Repair"
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <div className="flex flex-col items-center text-white/60">
+                            <span className="text-5xl">📷</span>
+                            <p className="mt-2 font-medium">
+                                Upload After Image
+                            </p>
+                            <p className="text-xs text-white/40">
+                                Click to select image
+                            </p>
+                        </div>
+                    )}
+
+                </div>
+
+                <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => setAfterImage(e.target.files[0])}
+                />
+
+            </label>
+        </div>
+
+    </div>
+
+</div>
+
+                        
+
+
+
 
                     </div>
 
