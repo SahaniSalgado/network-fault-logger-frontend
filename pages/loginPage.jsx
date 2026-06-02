@@ -1,0 +1,98 @@
+import { BsKeyboard } from "react-icons/bs";
+import { GrGoogle } from "react-icons/gr";
+import { MdEmail } from "react-icons/md";
+import { Link } from "react-router-dom";
+import { useState } from "react";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  function handleLogin() {
+    console.log("Email:", email);
+    console.log("Password:", password);
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[linear-gradient(-45deg,#023EBA,#064E3B,#0A2342)] bg-[length:400%_400%] animate-gradient">
+
+      {/* NAVBAR */}
+      <nav className="w-full h-[70px] flex items-center px-4 md:px-6 bg-white/10 backdrop-blur-md shadow-md fixed top-0 left-0 z-10">
+        <img
+          src="/SLTLogo.png"
+          alt="SLT Mobitel Logo"
+          className="h-[40px] md:h-[45px] object-contain"
+        />
+      </nav>
+
+      {/* BODY */}
+      <div className="flex-1 flex items-center justify-center px-4 pt-[90px]">
+
+        {/* LOGIN CARD */}
+        <div className="w-full max-w-sm md:max-w-md backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl rounded-2xl p-5 md:p-6">
+
+          <h1 className="text-center text-white text-2xl md:text-3xl font-bold mb-6">
+            Login
+          </h1>
+
+          {/* EMAIL */}
+          <label className="text-white flex items-center gap-2 text-sm md:text-base">
+            <MdEmail /> Email
+          </label>
+
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            placeholder="Enter your email"
+            className="w-full h-[42px] mt-1 mb-4 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
+          />
+
+          {/* PASSWORD */}
+          <label className="text-white flex items-center gap-2 text-sm md:text-base">
+            <BsKeyboard /> Password
+          </label>
+
+          <input
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type="password"
+            placeholder="Enter your password"
+            className="w-full h-[42px] mt-1 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
+          />
+
+          {/* FORGOT */}
+          <p className="text-right text-xs md:text-sm text-white mt-2">
+            Forgot password?{" "}
+            <Link to="/forget-password" className="text-cyan-400 font-semibold">
+              HERE
+            </Link>
+          </p>
+
+          {/* LOGIN */}
+          <button
+            onClick={handleLogin}
+            className="w-full mt-5 h-[45px] bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
+          >
+            Sign In
+          </button>
+
+          {/* GOOGLE */}
+          <button className="w-full mt-3 h-[45px] bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2">
+            <GrGoogle />
+            Sign in with Google
+          </button>
+
+          {/* SIGNUP */}
+          <p className="text-center text-xs md:text-sm text-white mt-4">
+            Don’t have an account?{" "}
+            <Link to="/signup" className="text-cyan-400 font-semibold">
+              HERE
+            </Link>
+          </p>
+
+        </div>
+      </div>
+    </div>
+  );
+}
