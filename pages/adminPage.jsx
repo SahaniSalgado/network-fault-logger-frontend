@@ -1,65 +1,54 @@
 import { Link, Routes, Route } from "react-router-dom";
+import AdminDashboard from "./admin/adminDashboard";
+import UserRecords from "./admin/userRecords";
+import FaultRecords from "./admin/FaultRecords";
+import Reports from "./admin/Reports";
 
 export default function AdminPage() {
   return (
-    
-    <div className="w-full h-screen bg-amber-400 flex">
+    <div className="w-full h-screen flex">
 
-      
-
-      {/* Sidebar */}
+      {/* SIDEBAR */}
       <div className="w-[300px] h-full bg-white flex flex-col p-4 gap-4">
-
+        <img src="/sltLogo_02.png" alt="SLT Mobitel Logo" className="h-[40px] object-contain mb-6" />
         <Link to="/admin">Dashboard</Link>
         <Link to="/admin/users">Users</Link>
         <Link to="/admin/faults">Faults</Link>
         <Link to="/admin/reports">Reports & Analytics</Link>
-
       </div>
 
+      {/* CONTENT */}
+      <div className="w-[calc(100%-300px)] h-full">
 
-      
+        <style>{`
+          .animated-bg {
+            background: linear-gradient(-45deg,#023EBA,#064E3B,#0A2342);
+            background-size: 400% 400%;
+            animation: gradientMove 10s ease infinite;
+            height: 100%;
+            width: 100%;
+            color: white;
+          }
 
-      {/* Content */}
-      
-      <>
-      
-          <style>{`
-            .animated-bg {
-              background: linear-gradient(
-                -45deg,
-                #023EBA,
-                #064E3B,
-                #0A2342
-              );
+          @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+          }
+        `}</style>
 
-              background-size: 400% 400%;
-              animation: gradientMove 10s ease infinite;
-              min-height: 100vh;
-              width: 100%;
-            }
+        <div className="animated-bg p-6">
 
-            @keyframes gradientMove {
-              0% { background-position: 0% 50%; }
-              50% { background-position: 100% 50%; }
-              100% { background-position: 0% 50%; }
-            }
-          `}</style>
-
-        <div className="w-[calc(100%-300px)] h-screen animated-bg p-4 text-white flex flex-col">
-
-          
-
-          
           <Routes>
-            <Route index element={<h1>Dashboard</h1>} />
-            <Route path="users" element={<h1>Users Page</h1>} />
-            <Route path="faults" element={<h1>Faults Page</h1>} />
-            <Route path="reports" element={<h1>Reports Page</h1>} />
+            <Route index element={<AdminDashboard/>} />
+            <Route path="users" element={<UserRecords/>} />
+            <Route path="faults" element={<FaultRecords/>} />
+            <Route path="reports" element={<Reports/>} />
           </Routes>
-        </div>
-      </>
 
+        </div>
+
+      </div>
     </div>
   );
 }
