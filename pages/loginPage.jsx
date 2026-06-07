@@ -3,14 +3,21 @@ import { GrGoogle } from "react-icons/gr";
 import { MdEmail } from "react-icons/md";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  function handleLogin() {
-    console.log("Email:", email);
-    console.log("Password:", password);
+  async function handleLogin() {
+    try{
+      const res = await axios.post("http://localhost:5000/api/auth/login", { email, password });
+      toast.success("Login successful! Welcome " + res.data.name);
+    } catch (error) {
+      toast.error("Login failed. Please check your credentials.");
+    }
+    
   }
 
   return (
