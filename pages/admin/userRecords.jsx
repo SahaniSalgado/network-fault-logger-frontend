@@ -77,6 +77,9 @@ export default function UserRecords() {
       <h1 className="text-3xl font-bold mb-6">
         User Management
       </h1>
+      <p className="text-white/70 mt-2 mb-6">
+        Monitor and manage User Records in the system. 
+        </p>
 
       {/* ADD USER FORM */}
       <div className="bg-white/10 p-5 rounded-2xl grid md:grid-cols-4 gap-3 mb-6">
@@ -121,58 +124,65 @@ export default function UserRecords() {
       </div>
 
       {/* TABLE */}
-      <div className="bg-white rounded-2xl overflow-hidden text-black">
+        <div className="backdrop-blur-md bg-white/10 border border-white/10 rounded-3xl overflow-hidden text-white">
 
         {loading ? (
-          <p className="p-5">Loading users...</p>
+            <p className="p-5 text-white/70">Loading users...</p>
         ) : (
-          <table className="w-full">
+            <table className="w-full text-sm">
 
             {/* HEADER */}
-            <thead className="bg-gray-100">
-              <tr>
+            <thead className="bg-white/10 text-white/80">
+                <tr>
                 <th className="p-3 text-left">Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Phone</th>
-                <th className="text-center">Action</th>
-              </tr>
+                <th className="p-3 text-left">Email</th>
+                <th className="p-3 text-left">Role</th>
+                <th className="p-3 text-left">Phone</th>
+                <th className="p-3 text-center">Action</th>
+                </tr>
             </thead>
 
             {/* BODY */}
             <tbody>
 
-              {users.map((u) => (
+                {users.map((u) => (
                 <tr
-                  key={u._id}
-                  className="border-t hover:bg-blue-50 transition"
+                    key={u._id}
+                    className="border-t border-white/10 hover:bg-white/5 transition"
                 >
 
-                  <td className="p-3 font-medium">{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>{u.role}</td>
-                  <td>{u.phone || "-"}</td>
+                    <td className="p-3 font-medium">{u.name}</td>
+                    <td className="p-3 text-white/80">{u.email}</td>
+                    <td className="p-3">
+                    <span className={`px-3 py-1 rounded-full text-xs ${
+                        u.role === "Admin"
+                        ? "bg-purple-500/20 text-purple-200"
+                        : "bg-blue-500/20 text-blue-200"
+                    }`}>
+                        {u.role}
+                    </span>
+                    </td>
 
-                  {/* DELETE BUTTON */}
-                  <td className="text-center">
+                    <td className="p-3 text-white/80">{u.phone || "-"}</td>
+
+                    {/* DELETE BUTTON */}
+                    <td className="p-3 text-center">
                     <button
-                      onClick={() => deleteUser(u._id)}
-                      className="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded-lg transition"
+                        onClick={() => deleteUser(u._id)}
+                        className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-1 rounded-lg transition"
                     >
-                      Delete
+                        Delete
                     </button>
-                  </td>
+                    </td>
 
                 </tr>
-              ))}
+                ))}
 
             </tbody>
 
-          </table>
+            </table>
         )}
-
-      </div>
-
+        </div>
     </div>
   );
 }

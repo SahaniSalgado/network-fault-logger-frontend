@@ -20,7 +20,7 @@ export default function AdminDashboard() {
       try {
         setLoading(true);
 
-        const res = await fetch("http://localhost:3000/api/faults/stats");
+        const res = await fetch("http://localhost:5000/api/faults/stats");
         const data = await res.json();
 
         setStats(data);
