@@ -1,7 +1,7 @@
-import { BsKeyboard } from "react-icons/bs";
+import { BsKeyboard, BsEye, BsEyeSlash } from "react-icons/bs";
 import { GrGoogle } from "react-icons/gr";
 import { MdEmail } from "react-icons/md";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -9,13 +9,45 @@ import toast from "react-hot-toast";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
 
-  async function handleLogin() {
+  async function handleLogin(e) {
+    e?.preventDefault();
+    
+    // Validation
+    if (!email || !password) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    setIsLoading(true);
+    
     try{
-      const res = await axios.post("http://localhost:5000/api/auth/login", { email, password });
-      toast.success("Login successful! Welcome " + res.data.name);
+      const res = await axios.post("http://localhost:5000/api/users/login", { email, password });
+      
+      console.log("Login response:", res.data);
+      
+      // Store user data and token in localStorage
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("token", res.data.token);
+      
+      toast.success("Login successful! Welcome " + res.data.user.firstName);
+      
+      // Redirect based on role
+      if (res.data.user.role === "admin") {
+        navigate("/admin/dashboard");
+      } else if (res.data.user.role === "technician") {
+        navigate("/createFault");
+      } else {
+        navigate("/");
+      }
     } catch (error) {
-      toast.error("Login failed. Please check your credentials.");
+      console.error("Login error:", error.response?.data || error.message);
+      toast.error(error.response?.data?.message || "Login failed. Please check your credentials.");
+    } finally {
+      setIsLoading(false);
     }
     
   }
@@ -60,13 +92,22 @@ export default function LoginPage() {
             <BsKeyboard /> Password
           </label>
 
-          <input
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            type="password"
-            placeholder="Enter your password"
-            className="w-full h-[42px] mt-1 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
-          />
+          <div className="relative">
+            <input
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter your password"
+              className="w-full h-[42px] mt-1 mb-4 px-3 pr-10 rounded-md bg-white/20 text-white placeholder-white outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white hover:text-cyan-400 transition"
+            >
+              {showPassword ? <BsEyeSlash size={20} /> : <BsEye size={20} />}
+            </button>
+          </div>
 
           {/* FORGOT */}
           <p className="text-right text-xs md:text-sm text-white mt-2">
@@ -79,9 +120,10 @@ export default function LoginPage() {
           {/* LOGIN */}
           <button
             onClick={handleLogin}
-            className="w-full mt-5 h-[45px] bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
+            disabled={isLoading}
+            className="w-full mt-5 h-[45px] bg-red-600 hover:bg-red-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-lg transition"
           >
-            Sign In
+            {isLoading ? "Signing in..." : "Sign In"}
           </button>
 
           {/* GOOGLE */}

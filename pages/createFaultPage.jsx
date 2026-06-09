@@ -1,8 +1,10 @@
 import { BiNetworkChart } from "react-icons/bi";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 
 export default function CreateFaultPage() {
+    const navigate = useNavigate();
 
     // LOCATION STATES
     const [locationName, setLocationName] = useState("");
@@ -11,6 +13,12 @@ export default function CreateFaultPage() {
     const [locationLoading, setLocationLoading] = useState(false);
     const [beforeImage, setBeforeImage] = useState(null);
     const [afterImage, setAfterImage] = useState(null);
+
+    const handleLogout = () => {
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        navigate("/signin");
+    };
 
     // GET LOCATION FUNCTION
     const getCurrentLocation = () => {
@@ -77,6 +85,13 @@ export default function CreateFaultPage() {
                 <div className="text-white font-semibold text-lg flex items-center gap-2">
                     <BiNetworkChart /> NF Logger System
                 </div>
+
+                <button
+                    onClick={handleLogout}
+                    className="px-4 py-2 rounded-lg text-white bg-red-600 hover:bg-red-700 transition"
+                >
+                    Logout
+                </button>
 
             </nav>
 
