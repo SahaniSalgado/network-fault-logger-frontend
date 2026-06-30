@@ -6,6 +6,7 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
+// Registration page for creating a new account with a selected role.
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -18,6 +19,7 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
 
+  // Validates and submits the registration form before redirecting the user to sign in.
   async function handleRegister(e) {
     e?.preventDefault();
 

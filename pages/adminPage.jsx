@@ -6,6 +6,7 @@ import UserRecords from "./admin/userRecords";
 import FaultRecords from "./admin/FaultRecords";
 import Reports from "./admin/Reports";
 
+// Admin dashboard layout with a responsive sidebar and nested routes for key modules.
 export default function AdminPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();

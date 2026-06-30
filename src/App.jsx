@@ -10,7 +10,7 @@ import './App.css'
 import AdminPage from '../pages/adminPage'
 import ProtectedRoute from './ProtectedRoute'
 
-
+// Main application shell that defines the public and protected routes for the app.
 function App() {
 
   return (

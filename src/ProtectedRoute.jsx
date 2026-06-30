@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+// Guards routes so only authenticated users with the appropriate role can access them.
 export default function ProtectedRoute({ children, requiredRole }) {
   const [isAllowed, setIsAllowed] = useState(null);
 

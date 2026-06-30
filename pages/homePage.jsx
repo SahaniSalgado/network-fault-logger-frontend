@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+// Landing page that introduces the fault logging system and directs users to sign in.
 export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-900 via-cyan-900 to-slate-900">

@@ -6,6 +6,7 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
+// Authentication page for existing users to sign in and access the appropriate dashboard.
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
+  // Submits the sign-in form and stores the authenticated user session.
   async function handleLogin(e) {
     e?.preventDefault();
     
