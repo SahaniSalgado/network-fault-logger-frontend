@@ -133,6 +133,7 @@ export default function AdminPage() {
         <div className="animated-bg p-4 md:p-6 pt-16 md:pt-6">
           <Routes>
             <Route index element={<AdminDashboard />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<UserRecords />} />
             <Route path="faults" element={<FaultRecords />} />
             <Route path="reports" element={<Reports />} />
