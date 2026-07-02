@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { supabase } from "../src/supabaseClient";
 
 // Page for technicians to record a new fault with location details, status, and image evidence.
 export default function CreateFaultPage() {
@@ -28,6 +29,7 @@ export default function CreateFaultPage() {
   const [cameraStream, setCameraStream] = useState(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [imageUploadProgress, setImageUploadProgress] = useState("");
 
   // Opens the device camera so the technician can capture before/after repair photos.
   const openCamera = async (mode) => {
@@ -88,6 +90,62 @@ export default function CreateFaultPage() {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
     navigate("/signin");
+  };
+
+  // Uploads images to Supabase Storage and returns their public URLs
+  const uploadImagesToSupabase = async (beforeImg, afterImg) => {
+    try {
+      let beforeImageUrl = null;
+      let afterImageUrl = null;
+
+      if (beforeImg) {
+        setImageUploadProgress("Uploading before image...");
+        const beforeFileName = `before-${Date.now()}-${beforeImg.name}`;
+        const { data: beforeData, error: beforeError } = await supabase.storage
+          .from("fault-images")
+          .upload(beforeFileName, beforeImg, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (beforeError) {
+          throw new Error(`Before image upload failed: ${beforeError.message}`);
+        }
+
+        const { data: beforeUrlData } = supabase.storage
+          .from("fault-images")
+          .getPublicUrl(beforeFileName);
+
+        beforeImageUrl = beforeUrlData?.publicUrl;
+      }
+
+      if (afterImg) {
+        setImageUploadProgress("Uploading after image...");
+        const afterFileName = `after-${Date.now()}-${afterImg.name}`;
+        const { data: afterData, error: afterError } = await supabase.storage
+          .from("fault-images")
+          .upload(afterFileName, afterImg, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (afterError) {
+          throw new Error(`After image upload failed: ${afterError.message}`);
+        }
+
+        const { data: afterUrlData } = supabase.storage
+          .from("fault-images")
+          .getPublicUrl(afterFileName);
+
+        afterImageUrl = afterUrlData?.publicUrl;
+      }
+
+      setImageUploadProgress("");
+      return { beforeImageUrl, afterImageUrl };
+    } catch (error) {
+      setImageUploadProgress("");
+      throw error;
+    }
   };
 
   // Retrieves the user's current coordinates and resolves them to a readable address.
@@ -156,28 +214,36 @@ export default function CreateFaultPage() {
     const storedUser = localStorage.getItem("user");
     const currentUser = storedUser ? JSON.parse(storedUser) : null;
 
-    const payload = {
-      faultType,
-      status,
-      description,
-      location: {
-        locationName,
-        latitude: latitude ? Number(latitude) : null,
-        longitude: longitude ? Number(longitude) : null,
-      },
-      technician: currentUser?._id || currentUser?.id || null,
-    };
-
     setSubmitLoading(true);
 
     try {
+      // Upload images to Supabase
+      const { beforeImageUrl, afterImageUrl } = await uploadImagesToSupabase(
+        beforeImage,
+        afterImage
+      );
+
+      const payload = {
+        faultType,
+        status,
+        description,
+        location: {
+          locationName,
+          latitude: latitude ? Number(latitude) : null,
+          longitude: longitude ? Number(longitude) : null,
+        },
+        technician: currentUser?._id || currentUser?.id || null,
+        beforeImageUrl,
+        afterImageUrl,
+      };
+
       await axios.post("http://localhost:5000/api/faults", payload);
-      toast.success("Fault submitted successfully.");
+      toast.success("Fault submitted successfully with images.");
       handleCancel();
     } catch (error) {
       console.error(error);
       toast.error(
-        error.response?.data?.message || "Failed to submit fault. Please try again."
+        error.response?.data?.message || error.message || "Failed to submit fault. Please try again."
       );
     } finally {
       setSubmitLoading(false);
@@ -432,7 +498,7 @@ export default function CreateFaultPage() {
                   className="flex-1 p-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 hover:ring-2 hover:ring-blue-300 transition disabled:cursor-not-allowed disabled:opacity-60"
                   disabled={submitLoading}
                 >
-                  {submitLoading ? "Submitting..." : "Submit"}
+                  {submitLoading ? (imageUploadProgress || "Submitting...") : "Submit"}
                 </button>
               </div>
               {isSubmitHovered && (
