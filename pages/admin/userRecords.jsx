@@ -81,47 +81,7 @@ export default function UserRecords() {
         Monitor and manage User Records in the system. 
         </p>
 
-      {/* ADD USER FORM */}
-      <div className="bg-white/10 p-5 rounded-2xl grid md:grid-cols-4 gap-3 mb-6">
-
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Full Name"
-          className="p-3 rounded-xl bg-white/10 outline-none"
-        />
-
-        <input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          className="p-3 rounded-xl bg-white/10 outline-none"
-        />
-
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="Phone"
-          className="p-3 rounded-xl bg-white/10 outline-none"
-        />
-
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          className="p-3 rounded-xl bg-white/10 outline-none"
-        >
-          <option>Technician</option>
-          <option>Admin</option>
-        </select>
-
-        <button
-          onClick={addUser}
-          className="md:col-span-4 bg-green-500 hover:bg-green-600 transition p-3 rounded-xl font-semibold"
-        >
-          + Add User
-        </button>
-
-      </div>
+      
 
       {/* TABLE */}
         <div className="backdrop-blur-md bg-white/10 border border-white/10 rounded-3xl overflow-hidden text-white">
