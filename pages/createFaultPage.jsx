@@ -227,6 +227,8 @@ export default function CreateFaultPage() {
         afterImage
       );
 
+      const reporterName = `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim() || null;
+
       const payload = {
         faultType,
         status,
@@ -238,10 +240,13 @@ export default function CreateFaultPage() {
         },
         technician: currentUser?._id || currentUser?.id || null,
         employeeId: currentUser?.employeeId || null,
-        employeeName: `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim() || null,
+        employeeName: reporterName,
         userId: currentUser?._id || currentUser?.id || null,
         beforeImageUrl,
         afterImageUrl,
+        resolutionDate: date || null,
+        repairSubmittedByName: reporterName,
+        repairSubmittedById: currentUser?.employeeId || currentUser?._id || currentUser?.id || null,
       };
 
       const token = localStorage.getItem("token");

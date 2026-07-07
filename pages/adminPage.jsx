@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AdminDashboard from "./admin/adminDashboard";
 import UserRecords from "./admin/userRecords";
 import FaultRecords from "./admin/FaultRecords";
+import FaultDetailsPage from "./admin/FaultDetailsPage";
 import Reports from "./admin/Reports";
 
 // Admin dashboard layout with a responsive sidebar and nested routes for key modules.
@@ -159,6 +160,7 @@ export default function AdminPage() {
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<UserRecords />} />
             <Route path="faults" element={<FaultRecords />} />
+            <Route path="faults/:id" element={<FaultDetailsPage />} />
             <Route path="reports" element={<Reports />} />
           </Routes>
         </div>

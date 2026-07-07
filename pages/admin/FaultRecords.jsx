@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FaTrash } from "react-icons/fa";
 
 export default function FaultRecords() {
   const [faults, setFaults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // FETCH FAULTS
   const fetchFaults = async () => {
@@ -74,7 +76,12 @@ export default function FaultRecords() {
 
                   {/* TYPE */}
                   <td className="p-3">
-                    {fault.faultType}
+                    <button
+                      onClick={() => navigate(`/admin/faults/${fault._id}`)}
+                      className="text-left font-medium text-blue-300 hover:text-blue-200"
+                    >
+                      {fault.faultType}
+                    </button>
                   </td>
 
                   {/* STATUS */}
@@ -100,14 +107,22 @@ export default function FaultRecords() {
                     {fault.submittedByName || fault.technician?.firstName || fault.employeeName || "Pending"}
                   </td>
 
-                  {/* DELETE */}
+                  {/* ACTIONS */}
                   <td className="p-3 text-center">
-                    <button
-                      onClick={() => deleteFault(fault._id)}
-                      className="text-red-400 hover:text-red-600"
-                    >
-                      <FaTrash />
-                    </button>
+                    <div className="flex items-center justify-center gap-3">
+                      <button
+                        onClick={() => navigate(`/admin/faults/${fault._id}`)}
+                        className="rounded-full bg-blue-500/20 px-3 py-1 text-xs font-medium text-blue-200 hover:bg-blue-500/30"
+                      >
+                        View
+                      </button>
+                      <button
+                        onClick={() => deleteFault(fault._id)}
+                        className="text-red-400 hover:text-red-600"
+                      >
+                        <FaTrash />
+                      </button>
+                    </div>
                   </td>
 
                 </tr>
