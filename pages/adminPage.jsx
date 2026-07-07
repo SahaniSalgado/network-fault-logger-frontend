@@ -142,10 +142,10 @@ export default function AdminPage() {
         `}</style>
 
         <div className="animated-bg p-4 md:p-6 pt-16 md:pt-6">
-          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/10 p-4 shadow-lg md:flex-row md:items-center md:justify-between">
+          <div className="mb-4 flex flex-col gap-2 rounded-xl border border-white/10 bg-white/10 px-4 py-3 shadow-md md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm text-white/70">Signed in as</p>
-              <p className="text-lg font-semibold text-white">
+              <p className="text-xs uppercase tracking-wide text-white/60">Signed in as</p>
+              <p className="text-base font-semibold text-white">
                 {currentUser ? `${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim() : "Guest"}
               </p>
             </div>

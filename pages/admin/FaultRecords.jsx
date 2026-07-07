@@ -1,10 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaTrash } from "react-icons/fa";
+import { FaTrash, FaChevronDown } from "react-icons/fa";
 
 export default function FaultRecords() {
   const [faults, setFaults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const moreFiltersRef = useRef(null);
+  const [filters, setFilters] = useState({
+    techEmployeeId: "",
+    techName: "",
+    location: "",
+    resolver: "",
+    status: "All",
+    faultType: "",
+    startDate: "",
+    endDate: "",
+  });
   const navigate = useNavigate();
 
   // FETCH FAULTS
@@ -12,7 +24,13 @@ export default function FaultRecords() {
     try {
       setLoading(true);
 
-      const res = await fetch("http://localhost:5000/api/faults");
+      const params = new URLSearchParams();
+      Object.entries(filters).forEach(([k, v]) => {
+        if (v) params.append(k, v);
+      });
+
+      const url = `http://localhost:5000/api/faults${params.toString() ? `?${params.toString()}` : ""}`;
+      const res = await fetch(url);
       const data = await res.json();
 
       setFaults(data);
@@ -40,6 +58,42 @@ export default function FaultRecords() {
     fetchFaults();
   }, []);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (moreFiltersRef.current && !moreFiltersRef.current.contains(event.target)) {
+        setShowMoreFilters(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Refetch when filters change
+  useEffect(() => {
+    // Small debounce to avoid rapid requests
+    const id = setTimeout(() => fetchFaults(), 250);
+    return () => clearTimeout(id);
+  }, [filters]);
+
+  const updateFilter = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      techEmployeeId: "",
+      techName: "",
+      location: "",
+      resolver: "",
+      status: "All",
+      faultType: "",
+      startDate: "",
+      endDate: "",
+    });
+  };
+
   return (
     <div className="w-full min-h-screen text-white p-6">
 
@@ -50,7 +104,151 @@ export default function FaultRecords() {
         Monitor and manage Fault Records in the system. You can view details, delete records, and more.
         </p>
 
-      <div className="bg-white/10 backdrop-blur-md rounded-3xl p-4 overflow-x-hidden">
+      <div className="overflow-x-hidden rounded-3xl border border-white/10 bg-white/10 p-4 backdrop-blur-md shadow-lg sm:p-5">
+
+        {/* Main Filter Row */}
+        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-3">
+          
+          {/* Technician ID */}
+          <div className="flex-1 space-y-2 min-w-0">
+            <label className="text-xs font-semibold uppercase tracking-wide text-white/60">
+              Technician ID
+            </label>
+            <input
+              className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none transition focus:border-blue-400/60 focus:bg-white/10"
+              placeholder="Enter ID"
+              value={filters.techEmployeeId}
+              onChange={(e) => updateFilter("techEmployeeId", e.target.value)}
+            />
+          </div>
+
+    
+
+          {/* Status */}
+          <div className="flex-1 space-y-2 min-w-0">
+            <label className="text-xs font-semibold uppercase tracking-wide text-white/60">
+              Status
+            </label>
+            <select
+              className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none transition focus:border-blue-400/60 focus:bg-white/10"
+              value={filters.status}
+              onChange={(e) => updateFilter("status", e.target.value)}
+            >
+              <option>All</option>
+              <option className="text-sky-950">Pending</option>
+              <option className="text-sky-950">In Progress</option>
+              <option className="text-sky-950">Completed</option>
+            </select>
+          </div>
+
+          {/* Fault Type */}
+          <div className="flex-1 space-y-2 min-w-0">
+            <label className="text-xs font-semibold uppercase tracking-wide text-white/60">
+              Fault Type
+            </label>
+            <select
+              className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none transition focus:border-blue-400/60 focus:bg-white/10"
+              value={filters.faultType}
+              onChange={(e) => updateFilter("faultType", e.target.value)}
+            >
+              <option value="">All Types</option>
+              <option value="Cable Damage" className="text-sky-950">
+                Cable Damage
+              </option>
+              <option value="Fiber Cut" className="text-sky-950">
+                Fiber Cut
+              </option>
+              <option value="Signal Failure" className="text-sky-950">
+                Signal Failure
+              </option>
+            </select>
+          </div>
+
+          {/* More Filters Button */}
+          <div className="relative flex-shrink-0" ref={moreFiltersRef}>
+            <button
+              onClick={() => setShowMoreFilters(!showMoreFilters)}
+              className="h-11 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-medium text-white transition hover:bg-white/10 flex items-center gap-2 whitespace-nowrap"
+            >
+              More filters
+              <FaChevronDown
+                className={`text-xs transition-transform ${showMoreFilters ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {/* Dropdown Popover */}
+            {showMoreFilters && (
+              <div className="absolute right-0 top-full mt-2 w-80 space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl z-50">
+                
+                {/* Technician Name */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-sky-950">
+                    Technician Name
+                  </label>
+                  <input
+                    className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-sky-950 outline-none transition focus:border-blue-400/60 focus:bg-blue-50"
+                    placeholder="Search name"
+                    value={filters.techName}
+                    onChange={(e) => updateFilter("techName", e.target.value)}
+                  />
+                </div>
+
+                {/* Location */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-sky-950">
+                    Location
+                  </label>
+                  <input
+                    className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-sky-950 outline-none transition focus:border-blue-400/60 focus:bg-blue-50"
+                    placeholder="Enter location"
+                    value={filters.location}
+                    onChange={(e) => updateFilter("location", e.target.value)}
+                  />
+                </div>
+
+                {/* Date Range */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-sky-950">
+                    Date Range
+                  </label>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="date"
+                      className="h-11 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-sky-950 outline-none transition focus:border-blue-400/60 focus:bg-blue-50"
+                      value={filters.startDate}
+                      onChange={(e) => updateFilter("startDate", e.target.value)}
+                    />
+                    <span className="text-center text-sm text-sky-950 sm:px-1">to</span>
+                    <input
+                      type="date"
+                      className="h-11 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-sky-950 outline-none transition focus:border-blue-400/60 focus:bg-blue-50"
+                      value={filters.endDate}
+                      onChange={(e) => updateFilter("endDate", e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Dropdown Actions */}
+                <div className="flex gap-2 pt-2">
+                  <button
+                    onClick={clearFilters}
+                    className="flex-1 h-11 rounded-xl border border-red-300 bg-red-50 px-3 text-sm font-medium text-red-700 transition hover:bg-red-100"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Apply Button */}
+          <button
+            onClick={() => fetchFaults()}
+            className="h-11 rounded-xl bg-emerald-500/20 px-6 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/30 whitespace-nowrap flex-shrink-0"
+          >
+            Apply
+          </button>
+        </div>
 
         {loading ? (
           <p className="text-white/70">Loading...</p>
