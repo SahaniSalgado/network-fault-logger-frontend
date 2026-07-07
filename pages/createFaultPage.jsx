@@ -321,6 +321,7 @@ export default function CreateFaultPage() {
                   className="p-3 rounded-xl bg-white/10 text-white"
                 >
                   <option className="text-sky-950">Pending</option>
+                  <option className="text-sky-950">In Progress</option>
                   <option className="text-sky-950">Completed</option>
                 </select>
                 <input

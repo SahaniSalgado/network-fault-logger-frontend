@@ -4,20 +4,22 @@ export default function UserRecords() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // FORM
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Technician");
-  const [phone, setPhone] = useState("");
-
-  // FETCH USERS
   const fetchUsers = async () => {
     try {
       setLoading(true);
 
-      const res = await fetch("http://localhost:5000/api/users");
-      const data = await res.json();
+      const token = localStorage.getItem("token");
+      const res = await fetch("http://localhost:5000/api/users", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
+      if (!res.ok) {
+        throw new Error("Failed to load users");
+      }
+
+      const data = await res.json();
       setUsers(data);
     } catch (err) {
       console.error("Fetch error:", err);
@@ -30,119 +32,105 @@ export default function UserRecords() {
     fetchUsers();
   }, []);
 
-  // ADD USER
-  const addUser = async () => {
-    if (!name || !email) {
-      alert("Name & Email required");
-      return;
-    }
+  const deleteUser = async (id) => {
+    const userToDelete = users.find((user) => user._id === id);
+
+    if (!userToDelete) return;
+
+    const confirmed = window.confirm(
+      `Delete technician account for ${userToDelete.firstName} ${userToDelete.lastName}?`
+    );
+
+    if (!confirmed) return;
 
     try {
-      const res = await fetch("http://localhost:5000/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, role, phone }),
+      const token = localStorage.getItem("token");
+      const res = await fetch(`http://localhost:5000/api/users/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
-      const newUser = await res.json();
+      const payload = await res.json();
 
-      setUsers((prev) => [...prev, newUser]);
+      if (!res.ok) {
+        throw new Error(payload.message || "Delete failed");
+      }
 
-      setName("");
-      setEmail("");
-      setPhone("");
-      setRole("Technician");
+      setUsers((prev) => prev.filter((user) => user._id !== id));
     } catch (err) {
-      console.error(err);
+      console.error("Delete failed:", err);
+      alert(err.message || "Delete failed");
     }
   };
 
-  // DELETE USER
-  const deleteUser = async (id) => {
-    try {
-      await fetch(`http://localhost:5000/api/users/${id}`, {
-        method: "DELETE",
-      });
-
-      setUsers((prev) => prev.filter((u) => u._id !== id));
-    } catch (err) {
-      console.error("Delete failed:", err);
-    }
+  const formatName = (user) => {
+    const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+    return fullName || "-";
   };
 
   return (
     <div className="p-6 text-white">
-
-      {/* TITLE */}
-      <h1 className="text-3xl font-bold mb-6">
-        User Management
-      </h1>
+      <h1 className="text-3xl font-bold mb-6">User Management</h1>
       <p className="text-white/70 mt-2 mb-6">
-        Monitor and manage User Records in the system. 
-        </p>
+        Monitor and manage user records in the system.
+      </p>
 
-      
-
-      {/* TABLE */}
-        <div className="backdrop-blur-md bg-white/10 border border-white/10 rounded-3xl overflow-hidden text-white">
-
+      <div className="backdrop-blur-md bg-white/10 border border-white/10 rounded-3xl overflow-hidden text-white">
         {loading ? (
-            <p className="p-5 text-white/70">Loading users...</p>
+          <p className="p-5 text-white/70">Loading users...</p>
         ) : (
-            <table className="w-full text-sm">
-
-            {/* HEADER */}
+          <table className="w-full text-sm">
             <thead className="bg-white/10 text-white/80">
-                <tr>
+              <tr>
+                <th className="p-3 text-left">Employee ID</th>
                 <th className="p-3 text-left">Name</th>
                 <th className="p-3 text-left">Email</th>
                 <th className="p-3 text-left">Role</th>
-                <th className="p-3 text-left">Phone</th>
                 <th className="p-3 text-center">Action</th>
-                </tr>
+              </tr>
             </thead>
 
-            {/* BODY */}
             <tbody>
-
-                {users.map((u) => (
+              {users.map((user) => (
                 <tr
-                    key={u._id}
-                    className="border-t border-white/10 hover:bg-white/5 transition"
+                  key={user._id}
+                  className="border-t border-white/10 hover:bg-white/5 transition"
                 >
-
-                    <td className="p-3 font-medium">{u.name}</td>
-                    <td className="p-3 text-white/80">{u.email}</td>
-                    <td className="p-3">
-                    <span className={`px-3 py-1 rounded-full text-xs ${
-                        u.role === "Admin"
-                        ? "bg-purple-500/20 text-purple-200"
-                        : "bg-blue-500/20 text-blue-200"
-                    }`}>
-                        {u.role}
-                    </span>
-                    </td>
-
-                    <td className="p-3 text-white/80">{u.phone || "-"}</td>
-
-                    {/* DELETE BUTTON */}
-                    <td className="p-3 text-center">
-                    <button
-                        onClick={() => deleteUser(u._id)}
-                        className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-1 rounded-lg transition"
+                  <td className="p-3 font-medium">{user.employeeId || "-"}</td>
+                  <td className="p-3 font-medium">{formatName(user)}</td>
+                  <td className="p-3 text-white/80">{user.email}</td>
+                  <td className="p-3">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs ${
+                        user.role === "admin"
+                          ? "bg-purple-500/20 text-purple-200"
+                          : "bg-blue-500/20 text-blue-200"
+                      }`}
                     >
+                      {user.role}
+                    </span>
+                  </td>
+
+                  <td className="p-3 text-center">
+                    {user.role === "technician" ? (
+                      <button
+                        onClick={() => deleteUser(user._id)}
+                        className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-1 rounded-lg transition"
+                      >
                         Delete
-                    </button>
-                    </td>
-
+                      </button>
+                    ) : (
+                      <span className="text-white/50 text-xs">Protected</span>
+                    )}
+                  </td>
                 </tr>
-                ))}
-
+              ))}
             </tbody>
-
-            </table>
+          </table>
         )}
-        </div>
+      </div>
     </div>
   );
 }
