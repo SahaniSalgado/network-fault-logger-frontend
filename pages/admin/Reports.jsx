@@ -1,4 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
+import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 
 const API_BASE = "http://localhost:5000/api";
 
@@ -20,6 +22,32 @@ function getCoordinates(fault) {
 
 function hasCoordinates(coords) {
   return Number.isFinite(coords.lat) && Number.isFinite(coords.lng);
+}
+
+function getDistanceMeters(pointA, pointB) {
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const lat1 = toRadians(pointA.lat);
+  const lon1 = toRadians(pointA.lng);
+  const lat2 = toRadians(pointB.lat);
+  const lon2 = toRadians(pointB.lng);
+  const dLat = lat2 - lat1;
+  const dLon = lon2 - lon1;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return 6371000 * c;
+}
+
+function getFaultType(fault) {
+  return fault.faultType || fault.type || "Unknown";
+}
+
+function normalizeStatus(status) {
+  if (!status) return "Pending";
+  const normalized = status.toString().toLowerCase();
+  if (normalized.includes("complete") || normalized.includes("resolved")) return "Completed";
+  if (normalized.includes("progress") || normalized.includes("in progress") || normalized.includes("ongoing") || normalized.includes("working")) return "In progress";
+  if (normalized.includes("pending")) return "Pending";
+  return status;
 }
 
 export default function Reports() {
@@ -53,15 +81,21 @@ export default function Reports() {
 
   const analytics = useMemo(() => {
     const areaMap = {};
-    let completedCount = 0;
-    let pendingCount = 0;
+    const statusMap = { Completed: 0, Pending: 0, "In progress": 0, Other: 0 };
+    const typeMap = {};
     let coordinateCount = 0;
 
-    faults.forEach((fault) => {
+    const normalizedFaults = faults.map((fault) => ({
+      ...fault,
+      status: normalizeStatus(fault.status),
+      faultType: getFaultType(fault),
+    }));
+
+    normalizedFaults.forEach((fault) => {
       const area = getAreaName(fault);
-      const fixed = fault.status === "Completed" || fault.status === "Resolved";
+      const fixed = fault.status === "Completed";
       const coords = getCoordinates(fault);
-      const hasCoords = hasCoordinates(coords);
+      const coordsPresent = hasCoordinates(coords);
 
       if (!areaMap[area]) {
         areaMap[area] = {
@@ -78,7 +112,7 @@ export default function Reports() {
         areaMap[area].completed += 1;
       }
 
-      if (hasCoords) {
+      if (coordsPresent) {
         coordinateCount += 1;
         if (areaMap[area].latitude === null) {
           areaMap[area].latitude = coords.lat;
@@ -86,11 +120,8 @@ export default function Reports() {
         }
       }
 
-      if (fixed) {
-        completedCount += 1;
-      } else {
-        pendingCount += 1;
-      }
+      statusMap[fault.status] = (statusMap[fault.status] ?? 0) + 1;
+      typeMap[fault.faultType] = (typeMap[fault.faultType] ?? 0) + 1;
     });
 
     const areaSummaries = Object.values(areaMap).map((entry) => ({
@@ -100,80 +131,222 @@ export default function Reports() {
 
     areaSummaries.sort((a, b) => b.count - a.count);
 
+    const typeSummaries = Object.entries(typeMap)
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const totalFaults = faults.length;
+    const completedCount = statusMap.Completed;
+    const pendingCount = statusMap.Pending;
+    const inProgressCount = statusMap["In progress"];
+    const flaggedAreas = areaSummaries.filter((area) => area.count >= 50).length;
+
     return {
       areas: areaSummaries,
       topArea: areaSummaries[0] || null,
-      totalFaults: faults.length,
+      totalFaults,
       totalCompleted: completedCount,
       totalPending: pendingCount,
+      totalInProgress: inProgressCount,
+      totalAreas: areaSummaries.length,
+      flaggedAreas,
       coordinateCount,
+      statusMap,
+      typeSummaries,
+      normalizedFaults,
     };
   }, [faults]);
 
-  const chartAreas = analytics.areas.slice(0, 6);
-  const maxCount = chartAreas[0]?.count || 1;
+  const statusTotal = analytics.totalFaults || 1;
+  const completedRate = Math.round((analytics.totalCompleted / statusTotal) * 100);
+  const pendingRate = Math.round((analytics.totalPending / statusTotal) * 100);
+  const inProgressRate = Math.round((analytics.totalInProgress / statusTotal) * 100);
 
-  const mapArea = analytics.areas.find((area) => hasCoordinates({ lat: area.latitude, lng: area.longitude }));
-  const mapEmbedUrl = mapArea
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${mapArea.longitude - 0.03}%2C${mapArea.latitude - 0.02}%2C${mapArea.longitude + 0.03}%2C${mapArea.latitude + 0.02}&layer=mapnik&marker=${mapArea.latitude}%2C${mapArea.longitude}`
-    : null;
-  const mapLink = mapArea
-    ? `https://www.openstreetmap.org/?mlat=${mapArea.latitude}&mlon=${mapArea.longitude}#map=12/${mapArea.latitude}/${mapArea.longitude}`
-    : null;
+  const faultTypeBars = analytics.typeSummaries.slice(0, 5);
 
-  const recommendCableFix = analytics.topArea
-    ? analytics.topArea.count >= 6 || analytics.topArea.fixedRate >= 0.7
-    : false;
+  const locationMarkers = useMemo(() => {
+    const points = analytics.normalizedFaults
+      .map((fault) => {
+        const coords = getCoordinates(fault);
+        if (!hasCoordinates(coords)) return null;
+        return {
+          id: fault._id || fault.id || `${fault.locationName}-${fault.latitude}-${fault.longitude}`,
+          location: getAreaName(fault),
+          type: getFaultType(fault),
+          status: fault.status,
+          description: fault.description || fault.notes || "No description",
+          coords,
+        };
+      })
+      .filter(Boolean);
 
+    return points.map((point) => {
+      const otherCount = points.reduce((sum, other) => {
+        if (other.id === point.id) return sum;
+        return getDistanceMeters(point.coords, other.coords) <= 1000 ? sum + 1 : sum;
+      }, 0);
+
+      const nearbyCount = otherCount + 1;
+      const risk = nearbyCount > 50 ? "high" : nearbyCount > 25 ? "medium" : "low";
+      return {
+        ...point,
+        nearbyCount,
+        risk,
+      };
+    });
+  }, [analytics.normalizedFaults]);
+
+  const highRiskAreas = useMemo(() => {
+    return new Set(locationMarkers.filter((marker) => marker.risk === "high").map((marker) => marker.location)).size;
+  }, [locationMarkers]);
+
+  const recommendedAreas = useMemo(() => {
+    const highRiskMarkers = locationMarkers.filter((marker) => marker.risk === "high");
+
+    const grouped = highRiskMarkers.reduce((acc, marker) => {
+      if (!acc[marker.location]) {
+        acc[marker.location] = {
+          area: marker.location,
+          markerCount: 0,
+          nearbyFaults: 0,
+        };
+      }
+
+      acc[marker.location].markerCount += 1;
+      acc[marker.location].nearbyFaults += marker.nearbyCount;
+      return acc;
+    }, {});
+
+    return Object.values(grouped)
+      .sort((a, b) => b.nearbyFaults - a.nearbyFaults || b.markerCount - a.markerCount)
+      .slice(0, 4);
+  }, [locationMarkers]);
+
+  const mapCenter = locationMarkers.length
+    ? locationMarkers.reduce(
+        (acc, marker) => ({ lat: acc.lat + marker.coords.lat, lng: acc.lng + marker.coords.lng }),
+        { lat: 0, lng: 0 }
+      )
+    : { lat: 0, lng: 0 };
+
+  const mapCenterCoords = locationMarkers.length
+    ? { lat: mapCenter.lat / locationMarkers.length, lng: mapCenter.lng / locationMarkers.length }
+    : { lat: 0, lng: 0 };
+
+  const flagRecommendation = analytics.topArea && analytics.topArea.count >= 5;
   const recommendationText = analytics.topArea
-    ? recommendCableFix
-      ? `High repair activity in ${analytics.topArea.area}. Review cable replacement or preventive maintenance in this area.`
-      : `Monitor ${analytics.topArea.area} closely; cable repair is not urgent yet but should be reviewed if fault volume rises.`
-    : "No fault area data available to provide a recommendation.";
+    ? flagRecommendation
+      ? `Replace cable in ${analytics.topArea.area}. This area has high fault volume and needs immediate attention.`
+      : `Monitor ${analytics.topArea.area} and keep the repair schedule under review as fault volume remains moderate.`
+    : "No top area data available to provide a recommendation.";
 
   return (
     <div className="w-full min-h-screen p-8 text-white">
       <div className="mb-8">
         <h1 className="text-4xl font-bold">Reports & Analytics</h1>
         <p className="text-white/70 mt-2 max-w-3xl">
-          Visualize fault volume by area, inspect locations on a map, and identify the highest-fix areas so you can decide whether a cable fix should take place.
+          Get a bird's-eye view of fault activity, status distribution, and area-level recommendations from your network fault data.
         </p>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr] mb-6">
-        <section className="bg-white/10 backdrop-blur-md rounded-3xl p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 mb-6">
+        <div className="rounded-3xl bg-slate-950/70 border border-white/10 p-5 shadow-sm">
+          <p className="text-sm text-white/60">Total faults</p>
+          <p className="mt-4 text-4xl font-semibold">{analytics.totalFaults}</p>
+        </div>
+        <div className="rounded-3xl bg-emerald-500/10 border border-emerald-400/20 p-5 shadow-sm">
+          <p className="text-sm text-emerald-200">Completed</p>
+          <p className="mt-4 text-4xl font-semibold text-emerald-100">{completedRate}%</p>
+        </div>
+        <div className="rounded-3xl bg-amber-500/10 border border-amber-400/20 p-5 shadow-sm">
+          <p className="text-sm text-amber-200">Pending</p>
+          <p className="mt-4 text-4xl font-semibold text-amber-100">{pendingRate}%</p>
+        </div>
+        <div className="rounded-3xl bg-sky-500/10 border border-sky-400/20 p-5 shadow-sm">
+          <p className="text-sm text-sky-200">In progress</p>
+          <p className="mt-4 text-4xl font-semibold text-sky-100">{inProgressRate}%</p>
+        </div>
+        <div className="rounded-3xl bg-rose-500/10 border border-rose-400/20 p-5 shadow-sm">
+          <p className="text-sm text-rose-200">High risk areas</p>
+          <p className="mt-4 text-4xl font-semibold text-rose-100">{highRiskAreas}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] mb-6">
+        <section className="rounded-3xl bg-white/10 p-6 border border-white/10 shadow-sm">
+          <div className="flex items-start justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-2xl font-semibold">Fault Count by Area</h2>
-              <p className="text-white/70 mt-2">The graph shows fault volume by location so you can identify the most affected areas.</p>
+              <h2 className="text-2xl font-semibold">Fault status distribution</h2>
+              <p className="text-white/70 mt-2">Compare completed, pending, and in-progress faults.”</p>
             </div>
-            <div className="text-sm text-white/60">
-              {analytics.totalFaults} total faults · {analytics.totalCompleted} completed · {analytics.totalPending} pending
+            <div className="text-right text-sm text-white/60">
+              <div>Completed {completedRate}%</div>
+              <div>Pending {pendingRate}%</div>
+              <div>In progress {inProgressRate}%</div>
             </div>
           </div>
 
+          <div className="flex flex-col lg:flex-row items-center gap-6">
+            <div className="relative w-52 h-52 rounded-full bg-slate-950/70 ring-1 ring-white/10">
+              <div
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: `conic-gradient(#2dd4bf 0 ${completedRate}%, #f59e0b ${completedRate}% ${completedRate + pendingRate}%, #38bdf8 ${completedRate + pendingRate}% 100%)`,
+                }}
+              />
+              <div className="absolute inset-12 rounded-full bg-slate-950/90" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-sm uppercase tracking-[0.2em] text-white/50">Total</span>
+                <span className="mt-2 text-3xl font-semibold">{analytics.totalFaults}</span>
+                <span className="text-xs text-white/50">Faults</span>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-4">
+              {[
+                { label: "Completed", value: completedRate, color: "bg-emerald-400", text: "text-emerald-200" },
+                { label: "Pending", value: pendingRate, color: "bg-amber-400", text: "text-amber-200" },
+                { label: "In progress", value: inProgressRate, color: "bg-sky-400", text: "text-sky-200" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-3xl bg-slate-950/50 p-4 border border-white/10">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm text-white/60">{item.label}</p>
+                      <p className={`text-2xl font-semibold ${item.text}`}>{item.value}%</p>
+                    </div>
+                    <div className={`h-3 w-20 rounded-full ${item.color}`} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-3xl bg-white/10 p-6 border border-white/10 shadow-sm">
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl font-semibold">Faults by type</h2>
+              <p className="text-white/70 mt-2">Most common fault categories in your network.</p>
+            </div>
+            <div className="text-sm text-white/60">{analytics.typeSummaries.length} types</div>
+          </div>
+
           {loading ? (
-            <p className="text-white/70">Loading analytics...</p>
-          ) : error ? (
-            <p className="text-red-400">{error}</p>
-          ) : chartAreas.length === 0 ? (
-            <p className="text-white/70">No fault records available yet.</p>
+            <p className="text-white/70">Loading type analytics...</p>
+          ) : faultTypeBars.length === 0 ? (
+            <p className="text-white/70">No fault type data available.</p>
           ) : (
-            <div className="space-y-5">
-              {chartAreas.map((area) => {
-                const width = Math.max((area.count / maxCount) * 100, 12);
+            <div className="space-y-4">
+              {faultTypeBars.map((item) => {
+                const width = Math.max((item.count / (faultTypeBars[0]?.count || 1)) * 100, 12);
                 return (
-                  <div key={area.area} className="space-y-2">
-                    <div className="flex justify-between text-sm text-white/80">
-                      <span>{area.area}</span>
-                      <span>{area.count}</span>
+                  <div key={item.type} className="space-y-2">
+                    <div className="flex items-center justify-between text-sm text-white/80">
+                      <span>{item.type}</span>
+                      <span>{item.count}</span>
                     </div>
                     <div className="h-4 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" style={{ width: `${width}%` }} />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-white/50">
-                      <span>{Math.round(area.fixedRate * 100)}% fixed</span>
-                      <span>{area.completed} repairs</span>
+                      <div className="h-full rounded-full bg-blue-500" style={{ width: `${width}%` }} />
                     </div>
                   </div>
                 );
@@ -181,109 +354,88 @@ export default function Reports() {
             </div>
           )}
         </section>
-
-        <aside className="space-y-6">
-          <div className="bg-white/10 rounded-3xl p-6">
-            <h2 className="text-2xl font-semibold mb-4">Highest-Fix Area</h2>
-            {analytics.topArea ? (
-              <div className="space-y-4">
-                <div className="rounded-3xl bg-slate-950/60 p-4 border border-white/10">
-                  <p className="text-sm text-white/70">Area</p>
-                  <p className="text-lg font-bold mt-2">{analytics.topArea.area}</p>
-                </div>
-                <div className="grid gap-3">
-                  <div className="rounded-3xl bg-slate-950/40 p-4">
-                    <p className="text-xs uppercase text-white/50">Total Faults</p>
-                    <p className="mt-2 text-xl font-semibold">{analytics.topArea.count}</p>
-                  </div>
-                  <div className="rounded-3xl bg-slate-950/40 p-4">
-                    <p className="text-xs uppercase text-white/50">Repairs Completed</p>
-                    <p className="mt-2 text-xl font-semibold">{analytics.topArea.completed}</p>
-                  </div>
-                  <div className="rounded-3xl bg-slate-950/40 p-4">
-                    <p className="text-xs uppercase text-white/50">Fix Rate</p>
-                    <p className="mt-2 text-xl font-semibold">{Math.round(analytics.topArea.fixedRate * 100)}%</p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-white/70">No top area data available.</p>
-            )}
-          </div>
-
-          <div className={`rounded-3xl p-6 border ${recommendCableFix ? "border-emerald-400/40 bg-emerald-500/10" : "border-orange-400/40 bg-orange-500/10"}`}>
-            <h2 className="text-2xl font-semibold mb-4">Cable Fix Recommendation</h2>
-            <p className="text-white/80">{recommendationText}</p>
-          </div>
-        </aside>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="bg-white/10 rounded-3xl p-6 min-h-[420px]">
-          <h2 className="text-2xl font-semibold mb-4">Fault Locations Map</h2>
-          <p className="text-white/70 mb-4">
-            The map centers on the highest-impact fault area with valid coordinates.
-          </p>
+        <section className="rounded-3xl bg-white/10 p-6 border border-white/10 shadow-sm">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl font-semibold">Fault location map</h2>
+              <p className="text-white/70 mt-2">Locations within 1km are marked by risk color: red high, orange medium, green low.</p>
+            </div>
+            <div className="flex flex-col gap-2 text-sm">
+              <div className="flex items-center gap-2 text-white/60"><span className="h-3 w-3 rounded-full bg-rose-500" /> High risk</div>
+              <div className="flex items-center gap-2 text-white/60"><span className="h-3 w-3 rounded-full bg-amber-500" /> Medium risk</div>
+              <div className="flex items-center gap-2 text-white/60"><span className="h-3 w-3 rounded-full bg-emerald-500" /> Low risk</div>
+            </div>
+          </div>
 
-          {loading ? (
-            <p className="text-white/70">Loading location data...</p>
-          ) : error ? (
-            <p className="text-red-400">{error}</p>
-          ) : mapEmbedUrl ? (
-            <div className="rounded-3xl overflow-hidden border border-white/10 shadow-sm">
-              <iframe
-                title="Fault locations map"
-                src={mapEmbedUrl}
-                className="w-full min-h-[360px]"
-                loading="lazy"
-              />
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-dashed border-white/20 p-8 text-center text-white/70">
-              No valid GPS coordinates available for fault records.
-              <div className="mt-4">
-                <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer" className="text-cyan-300 underline">
-                  Open OpenStreetMap
-                </a>
-              </div>
-            </div>
-          )}
-
-          {mapLink ? (
-            <div className="mt-4 text-sm text-white/70">
-              <a href={mapLink} target="_blank" rel="noreferrer" className="text-cyan-300 underline">
-                Open full map in OpenStreetMap
-              </a>
-            </div>
-          ) : null}
+          <div className="overflow-hidden rounded-3xl border border-white/10 shadow-sm">
+            {loading ? (
+              <div className="flex h-96 items-center justify-center bg-slate-950/60 text-white/70">Loading map...</div>
+            ) : analytics.coordinateCount === 0 ? (
+              <div className="flex h-96 items-center justify-center bg-slate-950/60 text-white/70">No valid GPS coordinates available for fault records.</div>
+            ) : (
+              <MapContainer center={[mapCenterCoords.lat, mapCenterCoords.lng]} zoom={11} scrollWheelZoom={false} className="h-96 w-full">
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                {locationMarkers.map((marker) => {
+                  const color = marker.risk === "high" ? "#ef4444" : marker.risk === "medium" ? "#f59e0b" : "#22c55e";
+                  const radius = marker.risk === "high" ? 14 : marker.risk === "medium" ? 12 : 10;
+                  return (
+                    <CircleMarker
+                      key={marker.id}
+                      center={[marker.coords.lat, marker.coords.lng]}
+                      pathOptions={{ color, fillColor: color, fillOpacity: 0.65 }}
+                      radius={radius}
+                    >
+                      <Popup>
+                        <div className="max-w-xs text-slate-900">
+                          <p className="font-semibold">{marker.location}</p>
+                          <p className="text-sm">Type: {marker.type}</p>
+                          <p className="text-sm">Status: {marker.status}</p>
+                          <p className="text-sm">Risk: {marker.risk}</p>
+                          <p className="text-sm">Nearby faults: {marker.nearbyCount}</p>
+                        </div>
+                      </Popup>
+                    </CircleMarker>
+                  );
+                })}
+              </MapContainer>
+            )}
+          </div>
         </section>
 
-        <aside className="bg-white/10 rounded-3xl p-6">
-          <h2 className="text-2xl font-semibold mb-4">Top Fault Areas</h2>
+        <aside className="rounded-3xl bg-white/10 p-6 border border-white/10 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-2xl font-semibold">Recommended Cable Rehabilitation Areas</h2>
+            <p className="mt-2 text-sm text-white/70">
+              These are the highest-risk locations where repeated fault clustering suggests cable rehabilitation should be prioritized.
+            </p>
+          </div>
+
           {loading ? (
-            <p className="text-white/70">Loading area list...</p>
-          ) : analytics.areas.length === 0 ? (
-            <p className="text-white/70">No fault area data available yet.</p>
+            <p className="text-white/70">Loading rehabilitation recommendations...</p>
+          ) : recommendedAreas.length === 0 ? (
+            <p className="text-white/70">No high-risk rehabilitation areas detected yet.</p>
           ) : (
             <div className="space-y-4">
-              {analytics.areas.slice(0, 5).map((area) => (
-                <div key={area.area} className="rounded-3xl bg-slate-950/40 p-4 border border-white/10">
-                  <div className="flex items-center justify-between gap-3">
+              {recommendedAreas.map((area) => (
+                <div key={area.area} className="rounded-3xl bg-slate-950/50 p-4 border border-white/10">
+                  <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="font-semibold">{area.area}</p>
-                      <p className="text-xs text-white/50">{area.count} faults</p>
+                      <p className="mt-1 text-sm text-white/60">
+                        {area.markerCount} high-risk fault cluster{area.markerCount > 1 ? "s" : ""} · {area.nearbyFaults} nearby faults
+                      </p>
                     </div>
-                    <span className="text-xs uppercase tracking-[0.2em] text-white/50">
-                      {Math.round(area.fixedRate * 100)}% fixed
-                    </span>
+                    <span className="rounded-full bg-rose-500 px-3 py-1 text-xs font-semibold text-white">High priority</span>
                   </div>
-                  {hasCoordinates({ lat: area.latitude, lng: area.longitude }) ? (
-                    <p className="mt-3 text-xs text-white/60">
-                      {area.latitude.toFixed(5)}, {area.longitude.toFixed(5)}
-                    </p>
-                  ) : (
-                    <p className="mt-3 text-xs text-white/50">No GPS coordinates</p>
-                  )}
+                  <p className="mt-3 text-sm text-white/70">
+                    These points are highlighted in red on the fault location map above for rapid review.
+                  </p>
                 </div>
               ))}
             </div>
