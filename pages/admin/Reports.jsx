@@ -189,7 +189,7 @@ export default function Reports() {
               <div className="space-y-4">
                 <div className="rounded-3xl bg-slate-950/60 p-4 border border-white/10">
                   <p className="text-sm text-white/70">Area</p>
-                  <p className="text-3xl font-bold mt-2">{analytics.topArea.area}</p>
+                  <p className="text-lg font-bold mt-2">{analytics.topArea.area}</p>
                 </div>
                 <div className="grid gap-3">
                   <div className="rounded-3xl bg-slate-950/40 p-4">

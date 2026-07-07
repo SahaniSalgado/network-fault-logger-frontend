@@ -1,5 +1,5 @@
 import { Link, Routes, Route, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AdminDashboard from "./admin/adminDashboard";
 import UserRecords from "./admin/userRecords";
@@ -9,7 +9,17 @@ import Reports from "./admin/Reports";
 // Admin dashboard layout with a responsive sidebar and nested routes for key modules.
 export default function AdminPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      setCurrentUser(storedUser ? JSON.parse(storedUser) : null);
+    } catch {
+      setCurrentUser(null);
+    }
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("user");
@@ -131,6 +141,19 @@ export default function AdminPage() {
         `}</style>
 
         <div className="animated-bg p-4 md:p-6 pt-16 md:pt-6">
+          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/10 p-4 shadow-lg md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm text-white/70">Signed in as</p>
+              <p className="text-lg font-semibold text-white">
+                {currentUser ? `${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim() : "Guest"}
+              </p>
+            </div>
+            {currentUser && (
+              <div className="text-sm text-white/80">
+                <p>Employee ID: {currentUser.employeeId || "N/A"}</p>
+              </div>
+            )}
+          </div>
           <Routes>
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />

@@ -19,8 +19,7 @@ export default function CreateFaultPage() {
   const [status, setStatus] = useState("Pending");
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
-  const [technicianName, setTechnicianName] = useState("");
-  const [employeeId, setEmployeeId] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
   const [beforeImage, setBeforeImage] = useState(null);
   const [afterImage, setAfterImage] = useState(null);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -188,6 +187,13 @@ export default function CreateFaultPage() {
 
   useEffect(() => {
     getCurrentLocation();
+
+    try {
+      const storedUser = localStorage.getItem("user");
+      setCurrentUser(storedUser ? JSON.parse(storedUser) : null);
+    } catch {
+      setCurrentUser(null);
+    }
   }, []);
 
   // Resets the form fields while preserving the default initial values.
@@ -196,8 +202,6 @@ export default function CreateFaultPage() {
     setStatus("Pending");
     setDate("");
     setDescription("");
-    setTechnicianName("");
-    setEmployeeId("");
     setBeforeImage(null);
     setAfterImage(null);
   };
@@ -233,11 +237,20 @@ export default function CreateFaultPage() {
           longitude: longitude ? Number(longitude) : null,
         },
         technician: currentUser?._id || currentUser?.id || null,
+        employeeId: currentUser?.employeeId || null,
+        employeeName: `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim() || null,
+        userId: currentUser?._id || currentUser?.id || null,
         beforeImageUrl,
         afterImageUrl,
       };
 
-      await axios.post("http://localhost:5000/api/faults", payload);
+      const token = localStorage.getItem("token");
+
+      await axios.post("http://localhost:5000/api/faults", payload, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       toast.success("Fault submitted successfully with images.");
       handleCancel();
     } catch (error) {
@@ -259,12 +272,24 @@ export default function CreateFaultPage() {
         <div className="text-white font-semibold text-lg flex items-center gap-2">
           <BiNetworkChart /> NF Logger System
         </div>
-        <button
-          onClick={handleLogout}
-          className="px-4 py-2 rounded-lg text-white bg-red-600 hover:bg-red-700 transition"
-        >
-          Logout
-        </button>
+        <div className="flex items-center gap-3">
+          {currentUser && (
+            <div className="hidden md:flex flex-col text-right text-white/90">
+              <span className="font-semibold">
+                {`${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim() || "User"}
+              </span>
+              <span className="text-xs text-white/70">
+                Employee ID: {currentUser.employeeId || "N/A"}
+              </span>
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 rounded-lg text-white bg-red-600 hover:bg-red-700 transition"
+          >
+            Logout
+          </button>
+        </div>
       </nav>
 
       <div className="w-full flex-1 pt-[110px] px-6 pb-10">
@@ -468,18 +493,15 @@ export default function CreateFaultPage() {
 
             <div className="bg-white/10 p-6 rounded-3xl">
               <h2 className="text-white text-2xl mb-4">Technician Details</h2>
-              <input
-                value={technicianName}
-                onChange={(e) => setTechnicianName(e.target.value)}
-                placeholder="Name"
-                className="w-full p-3 mb-3 rounded-xl bg-white/10 text-white"
-              />
-              <input
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
-                placeholder="Employee ID"
-                className="w-full p-3 rounded-xl bg-white/10 text-white"
-              />
+              <div className="rounded-xl bg-white/10 p-3 text-white">
+                <p className="font-semibold">
+                  {`${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim() || "Logged-in user"}
+                </p>
+                <p className="text-sm text-white/70 mt-1">
+                  Employee ID: {currentUser?.employeeId || "N/A"}
+                </p>
+                
+              </div>
             </div>
 
             <div className="flex flex-col gap-3">

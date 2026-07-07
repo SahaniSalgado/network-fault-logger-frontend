@@ -11,6 +11,7 @@ export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState("technician");
@@ -24,7 +25,7 @@ export default function RegisterPage() {
     e?.preventDefault();
 
     // Validation
-    if (!firstName || !lastName || !email || !password || !confirmPassword) {
+    if (!firstName || !lastName || !email || !employeeId || !password || !confirmPassword) {
       toast.error("Please fill in all fields");
       return;
     }
@@ -46,6 +47,7 @@ export default function RegisterPage() {
         firstName,
         lastName,
         email,
+        employeeId: employeeId.trim(),
         password,
         role,
       });
@@ -58,6 +60,7 @@ export default function RegisterPage() {
       setFirstName("");
       setLastName("");
       setEmail("");
+      setEmployeeId("");
       setPassword("");
       setConfirmPassword("");
 
@@ -126,6 +129,18 @@ export default function RegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
             type="email"
             placeholder="Enter your email"
+            className="w-full h-[42px] mt-1 mb-4 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
+          />
+
+          {/* EMPLOYEE ID */}
+          <label className="text-white flex items-center gap-2 text-sm md:text-base">
+            Employee ID
+          </label>
+          <input
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            type="text"
+            placeholder="Enter your employee ID"
             className="w-full h-[42px] mt-1 mb-4 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
           />
 
