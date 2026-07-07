@@ -60,7 +60,7 @@ export default function FaultRecords() {
                 <th className="p-3">Type</th>
                 <th className="p-3">Status</th>
                 <th className="p-3">Location</th>
-                <th className="p-3">Technician</th>
+                <th className="p-3">Submitted By</th>
                 <th className="p-3 text-center">Action</th>
               </tr>
             </thead>
@@ -95,9 +95,9 @@ export default function FaultRecords() {
                     {fault.location?.locationName}
                   </td>
 
-                  {/* TECHNICIAN */}
+                  {/* SUBMITTED BY */}
                   <td className="p-3">
-                    {fault.technician?.name || "Not Assigned"}
+                    {fault.submittedByName || fault.technician?.firstName || fault.employeeName || "Pending"}
                   </td>
 
                   {/* DELETE */}
