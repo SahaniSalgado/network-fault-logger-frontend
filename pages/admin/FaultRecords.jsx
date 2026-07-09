@@ -134,7 +134,7 @@ export default function FaultRecords() {
               value={filters.status}
               onChange={(e) => updateFilter("status", e.target.value)}
             >
-              <option>All</option>
+              <option className="text-sky-950">All</option>
               <option className="text-sky-950">Pending</option>
               <option className="text-sky-950">In Progress</option>
               <option className="text-sky-950">Completed</option>
@@ -151,16 +151,14 @@ export default function FaultRecords() {
               value={filters.faultType}
               onChange={(e) => updateFilter("faultType", e.target.value)}
             >
-              <option value="">All Types</option>
-              <option value="Cable Damage" className="text-sky-950">
-                Cable Damage
-              </option>
-              <option value="Fiber Cut" className="text-sky-950">
-                Fiber Cut
-              </option>
-              <option value="Signal Failure" className="text-sky-950">
-                Signal Failure
-              </option>
+              <option className="text-sky-950" value="">All Types</option>
+              <option className="text-sky-950">Cable Damage</option>
+                  <option className="text-sky-950">Fiber Cut</option>
+                  <option className="text-sky-950">Equipment Failure</option>
+                  <option className="text-sky-950">Tree Damage</option>
+                  <option className="text-sky-950">Water/Flood Damage</option>
+                  <option className="text-sky-950">Signal Failure</option>
+                  <option className="text-sky-950">Other</option>
             </select>
           </div>
 

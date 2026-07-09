@@ -54,6 +54,7 @@ export default function Reports() {
   const [faults, setFaults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedType, setSelectedType] = useState(null);
 
   useEffect(() => {
     const fetchFaults = async () => {
@@ -162,7 +163,40 @@ export default function Reports() {
   const pendingRate = Math.round((analytics.totalPending / statusTotal) * 100);
   const inProgressRate = Math.round((analytics.totalInProgress / statusTotal) * 100);
 
-  const faultTypeBars = analytics.typeSummaries.slice(0, 5);
+  const typeLocationSummaries = useMemo(() => {
+    const grouped = analytics.normalizedFaults.reduce((acc, fault) => {
+      const type = fault.faultType;
+      if (!acc[type]) {
+        acc[type] = {
+          type,
+          count: 0,
+          locations: [],
+        };
+      }
+
+      acc[type].count += 1;
+
+      const locationName = getAreaName(fault);
+      const existingLocation = acc[type].locations.find((entry) => entry.location === locationName);
+
+      if (existingLocation) {
+        existingLocation.count += 1;
+      } else {
+        acc[type].locations.push({ location: locationName, count: 1 });
+      }
+
+      return acc;
+    }, {});
+
+    return Object.values(grouped)
+      .map((entry) => ({
+        ...entry,
+        locations: entry.locations.sort((a, b) => b.count - a.count),
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [analytics.normalizedFaults]);
+
+  const faultTypeBars = typeLocationSummaries.slice(0, 5);
 
   const locationMarkers = useMemo(() => {
     const points = analytics.normalizedFaults
@@ -339,15 +373,37 @@ export default function Reports() {
             <div className="space-y-4">
               {faultTypeBars.map((item) => {
                 const width = Math.max((item.count / (faultTypeBars[0]?.count || 1)) * 100, 12);
+                const isExpanded = selectedType === item.type;
+
                 return (
-                  <div key={item.type} className="space-y-2">
-                    <div className="flex items-center justify-between text-sm text-white/80">
-                      <span>{item.type}</span>
-                      <span>{item.count}</span>
-                    </div>
-                    <div className="h-4 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full rounded-full bg-blue-500" style={{ width: `${width}%` }} />
-                    </div>
+                  <div key={item.type} className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedType(isExpanded ? null : item.type)}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-center justify-between text-sm text-white/80">
+                        <span>{item.type}</span>
+                        <span>{item.count}</span>
+                      </div>
+                      <div className="mt-2 h-4 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-blue-500" style={{ width: `${width}%` }} />
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="mt-3 rounded-2xl border border-white/10 bg-slate-900/70 p-3">
+                        <p className="mb-2 text-xs uppercase tracking-[0.2em] text-white/40">Locations</p>
+                        <ul className="space-y-2">
+                          {item.locations.map((locationItem) => (
+                            <li key={`${item.type}-${locationItem.location}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm text-white/80">
+                              <span>{locationItem.location}</span>
+                              <span className="text-white/60">{locationItem.count} fault{locationItem.count > 1 ? "s" : ""}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -313,7 +313,11 @@ export default function CreateFaultPage() {
                 >
                   <option className="text-sky-950">Cable Damage</option>
                   <option className="text-sky-950">Fiber Cut</option>
+                  <option className="text-sky-950">Equipment Failure</option>
+                  <option className="text-sky-950">Tree Damage</option>
+                  <option className="text-sky-950">Water/Flood Damage</option>
                   <option className="text-sky-950">Signal Failure</option>
+                  <option className="text-sky-950">Other</option>
                 </select>
                 <select
                   value={status}
