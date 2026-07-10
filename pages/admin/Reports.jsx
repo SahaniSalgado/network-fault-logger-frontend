@@ -221,7 +221,7 @@ export default function Reports() {
       }, 0);
 
       const nearbyCount = otherCount + 1;
-      const risk = nearbyCount > 50 ? "high" : nearbyCount > 25 ? "medium" : "low";
+      const risk = nearbyCount > 8 ? "high" : nearbyCount > 5 ? "medium" : "low";
       return {
         ...point,
         nearbyCount,
