@@ -111,14 +111,7 @@ export default function AdminDashboard() {
             Quick Actions
           </h2>
 
-          <div className="grid grid-cols-2 gap-4">
-
-            <Link
-              to="/admin/create-fault"
-              className="h-14 bg-blue-600 rounded-xl flex items-center justify-center hover:bg-blue-500 transition"
-            >
-              Create Fault
-            </Link>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
             <Link
               to="/admin/faults"
@@ -136,7 +129,7 @@ export default function AdminDashboard() {
 
             <Link
               to="/admin/reports"
-              className="h-14 bg-orange-600 rounded-xl flex items-center justify-center hover:bg-orange-500 transition"
+              className="h-14 bg-orange-600 rounded-xl flex items-center justify-center hover:bg-orange-500 transition sm:col-span-2"
             >
               Reports
             </Link>
