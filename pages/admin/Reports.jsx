@@ -53,11 +53,87 @@ function normalizeStatus(status) {
   return status;
 }
 
+function getFaultDate(fault) {
+  const candidates = [fault.createdAt, fault.date, fault.reportedAt, fault.faultDate, fault.timestamp];
+  for (const value of candidates) {
+    if (!value) continue;
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return null;
+}
+
+function parseFilterDateInput(value) {
+  if (!value) return null;
+  const raw = value.trim();
+  if (!raw) return null;
+
+  const shortSlashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
+  if (shortSlashMatch) {
+    const month = Number(shortSlashMatch[1]);
+    const day = Number(shortSlashMatch[2]);
+    const year = 2000 + Number(shortSlashMatch[3]);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
+      return parsed;
+    }
+    return null;
+  }
+
+  const longSlashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (longSlashMatch) {
+    const month = Number(longSlashMatch[1]);
+    const day = Number(longSlashMatch[2]);
+    const year = Number(longSlashMatch[3]);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
+      return parsed;
+    }
+    return null;
+  }
+
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
+      return parsed;
+    }
+    return null;
+  }
+
+  return null;
+}
+
+function formatDateInputValue(dateValue) {
+  const year = dateValue.getFullYear();
+  const month = `${dateValue.getMonth() + 1}`.padStart(2, "0");
+  const day = `${dateValue.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function Reports() {
   const [faults, setFaults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedType, setSelectedType] = useState(null);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [quickRange, setQuickRange] = useState("all");
 
   useEffect(() => {
     const fetchFaults = async () => {
@@ -83,13 +159,43 @@ export default function Reports() {
     fetchFaults();
   }, []);
 
+  const parsedStartDate = useMemo(() => parseFilterDateInput(startDate), [startDate]);
+  const parsedEndDate = useMemo(() => parseFilterDateInput(endDate), [endDate]);
+
+  const hasInvalidDateInput =
+    (Boolean(startDate) && !parsedStartDate) || (Boolean(endDate) && !parsedEndDate);
+
+  const hasInvertedRange =
+    Boolean(parsedStartDate && parsedEndDate && parsedStartDate.getTime() > parsedEndDate.getTime());
+
+  const filteredFaults = useMemo(() => {
+    if (!startDate && !endDate) return faults;
+
+    if (hasInvalidDateInput || hasInvertedRange) return faults;
+
+    const startBoundary = parsedStartDate ? new Date(parsedStartDate) : null;
+    const endBoundary = parsedEndDate ? new Date(parsedEndDate) : null;
+
+    if (endBoundary) {
+      endBoundary.setHours(23, 59, 59, 999);
+    }
+
+    return faults.filter((fault) => {
+      const faultDate = getFaultDate(fault);
+      if (!faultDate) return false;
+      if (startBoundary && faultDate < startBoundary) return false;
+      if (endBoundary && faultDate > endBoundary) return false;
+      return true;
+    });
+  }, [faults, startDate, endDate, parsedStartDate, parsedEndDate, hasInvalidDateInput, hasInvertedRange]);
+
   const analytics = useMemo(() => {
     const areaMap = {};
     const statusMap = { Completed: 0, Pending: 0, "In progress": 0, Other: 0 };
     const typeMap = {};
     let coordinateCount = 0;
 
-    const normalizedFaults = faults.map((fault) => ({
+    const normalizedFaults = filteredFaults.map((fault) => ({
       ...fault,
       status: normalizeStatus(fault.status),
       faultType: getFaultType(fault),
@@ -139,7 +245,7 @@ export default function Reports() {
       .map(([type, count]) => ({ type, count }))
       .sort((a, b) => b.count - a.count);
 
-    const totalFaults = faults.length;
+    const totalFaults = normalizedFaults.length;
     const completedCount = statusMap.Completed;
     const pendingCount = statusMap.Pending;
     const inProgressCount = statusMap["In progress"];
@@ -159,7 +265,7 @@ export default function Reports() {
       typeSummaries,
       normalizedFaults,
     };
-  }, [faults]);
+  }, [filteredFaults]);
 
   const statusTotal = analytics.totalFaults || 1;
   const completedRate = Math.round((analytics.totalCompleted / statusTotal) * 100);
@@ -277,17 +383,130 @@ export default function Reports() {
       : `Monitor ${analytics.topArea.area} and keep the repair schedule under review as fault volume remains moderate.`
     : "No top area data available to provide a recommendation.";
 
+  const activeDateFilter = Boolean(startDate || endDate);
+
+  const applyQuickRange = (range) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    if (range === "all") {
+      setStartDate("");
+      setEndDate("");
+      setQuickRange("all");
+      return;
+    }
+
+    const end = new Date(now);
+    const start = new Date(now);
+
+    if (range === "today") {
+      // Keep start and end on the same day to isolate today's data.
+    } else if (range === "last7") {
+      start.setDate(start.getDate() - 6);
+    } else if (range === "last30") {
+      start.setDate(start.getDate() - 29);
+    }
+
+    setStartDate(formatDateInputValue(start));
+    setEndDate(formatDateInputValue(end));
+    setQuickRange(range);
+  };
+
   return (
     <div className="w-full min-h-screen p-8 text-white">
       <div className="mb-8">
         <h1 className="text-4xl font-bold">Reports & Analytics</h1>
-        <p className="text-white/70 mt-2 max-w-3xl">
-          Get a bird's-eye view of fault activity, status distribution, and area-level recommendations from your network fault data.
-        </p>
+       
+
+        <div className="mt-5 rounded-3xl border border-white/15 bg-white/5 p-4 backdrop-blur-sm">
+          <div className="flex items-center gap-3 overflow-x-auto pb-2">
+            {[
+              { key: "today", label: "Today" },
+              { key: "last7", label: "Last 7 days" },
+              { key: "last30", label: "Last 30 days" },
+              { key: "all", label: "All time" },
+            ].map((item) => {
+              const isActive = quickRange === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => applyQuickRange(item.key)}
+                  className={`rounded-full border px-6 py-3 text-sm font-medium transition ${
+                    isActive
+                      ? "border-white/40 bg-white/15 text-white"
+                      : "border-white/20 bg-transparent text-white/90 hover:bg-white/10"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+
+            <span className="h-10 w-px bg-white/20" aria-hidden="true" />
+
+            <label className="flex min-w-56 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white/80">
+              <span className="text-white/50">From:</span>
+              <input
+                type="date"
+                value={startDate}
+                aria-label="Start date"
+                max={endDate || undefined}
+                onChange={(event) => {
+                  setStartDate(event.target.value);
+                  setQuickRange("custom");
+                }}
+                className="w-full bg-transparent text-white outline-none"
+              />
+            </label>
+
+            <span className="text-2xl text-white/40" aria-hidden="true">-</span>
+
+            <label className="flex min-w-56 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white/80">
+              <span className="text-white/50">To:</span>
+              <input
+                type="date"
+                value={endDate}
+                aria-label="End date"
+                min={startDate || undefined}
+                onChange={(event) => {
+                  setEndDate(event.target.value);
+                  setQuickRange("custom");
+                }}
+                className="w-full bg-transparent text-white outline-none"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => applyQuickRange("all")}
+              disabled={!activeDateFilter}
+              className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear filter
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-sm text-white/60">
+              Showing {analytics.totalFaults} of {faults.length} fault records
+            </span>
+
+            
+          </div>
+
+          {(hasInvalidDateInput || hasInvertedRange) && (
+            <p className="mt-3 text-sm text-amber-300">
+              {hasInvertedRange
+                ? "Start date must be before end date."
+                : "Use valid dates in the pickers."}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 mb-6">
-        <div className="rounded-3xl bg-slate-950/70 border border-white/10 p-5 shadow-sm">
+        <div className="rounded-3xl bg-blue-300/20 border border-white/10 p-5 shadow-sm">
           <p className="text-sm text-white/60">Total faults</p>
           <p className="mt-4 text-4xl font-semibold">{analytics.totalFaults}</p>
         </div>
