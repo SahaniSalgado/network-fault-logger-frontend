@@ -10,7 +10,8 @@ import './App.css'
 import AdminPage from '../pages/adminPage'
 import ProtectedRoute from './ProtectedRoute'
 
-// Main application shell that defines the public and protected routes for the app.
+// App component defines global notification behavior and application routing.
+// Public routes are open to all users, while protected routes require authentication and role checks.
 function App() {
 
   return (

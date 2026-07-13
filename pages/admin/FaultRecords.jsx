@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaTrash, FaChevronDown } from "react-icons/fa";
 
+// FaultRecords provides a searchable and filterable list of fault incidents.
+// It supports fetch, filter, delete, and navigation to fault details.
 export default function FaultRecords() {
   const [faults, setFaults] = useState([]);
   const [loading, setLoading] = useState(true);

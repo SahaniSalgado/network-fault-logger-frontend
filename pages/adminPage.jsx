@@ -7,7 +7,8 @@ import FaultRecords from "./admin/FaultRecords";
 import FaultDetailsPage from "./admin/FaultDetailsPage";
 import Reports from "./admin/Reports";
 
-// Admin dashboard layout with a responsive sidebar and nested routes for key modules.
+// AdminPage is the main layout for admin users, providing navigation and nested admin routes.
+// It loads the current user session, supports logout, and enables mobile responsive sidebar behavior.
 export default function AdminPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);

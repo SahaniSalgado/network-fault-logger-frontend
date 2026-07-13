@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
+// AdminDashboard displays summary statistics and quick navigation for admins.
+// It fetches fault metrics from the backend and auto-refreshes the dashboard periodically.
 export default function AdminDashboard() {
 
   // LIVE STATS STATE

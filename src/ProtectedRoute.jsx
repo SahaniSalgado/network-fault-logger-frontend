@@ -1,7 +1,8 @@
 import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
-// Guards routes so only authenticated users with the appropriate role can access them.
+// ProtectedRoute ensures that only authenticated users with the required role can access its child content.
+// It reads the session from localStorage and redirects unauthorized users to the sign-in page.
 export default function ProtectedRoute({ children, requiredRole }) {
   const [isAllowed, setIsAllowed] = useState(null);
 

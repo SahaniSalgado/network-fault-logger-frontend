@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+// UserRecords lets admins view and delete technician accounts.
+// It loads users from the backend and sends deletion requests for selected technician records.
 export default function UserRecords() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);

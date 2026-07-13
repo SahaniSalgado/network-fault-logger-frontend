@@ -6,7 +6,8 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-// Registration page for creating a new account with a selected role.
+// RegisterPage manages user registration, input validation, and account creation.
+// It supports both technician and admin roles and navigates users to login after success.
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");

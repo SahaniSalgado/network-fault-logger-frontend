@@ -6,7 +6,8 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-// Authentication page for existing users to sign in and access the appropriate dashboard.
+// LoginPage provides the user interface and submission flow for existing users.
+// It validates input, calls the authentication API, stores the session, and redirects by role.
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

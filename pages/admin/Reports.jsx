@@ -4,6 +4,9 @@ import "leaflet/dist/leaflet.css";
 
 const API_BASE = "http://localhost:5000/api";
 
+// Reports calculates high-level analytics and displays a fault location map for admin review.
+// It normalizes fault data, computes status and type summaries, and highlights risk areas.
+
 function getAreaName(fault) {
   return (
     fault.location?.locationName || fault.locationName || fault.area || "Unknown Area"

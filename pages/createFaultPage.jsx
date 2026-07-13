@@ -5,7 +5,8 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { supabase } from "../src/supabaseClient";
 
-// Page for technicians to record a new fault with location details, status, and image evidence.
+// CreateFaultPage enables technicians to capture fault details, upload images, and submit a report.
+// It includes location detection, camera capture, Supabase upload, and backend fault creation.
 export default function CreateFaultPage() {
   const navigate = useNavigate();
   const cameraVideoRef = useRef(null);
@@ -91,7 +92,8 @@ export default function CreateFaultPage() {
     navigate("/signin");
   };
 
-  // Uploads images to Supabase Storage and returns their public URLs
+  // Uploads images to Supabase Storage and returns their public URLs.
+  // If a photo is not provided, the related URL remains null.
   const uploadImagesToSupabase = async (beforeImg, afterImg) => {
     try {
       let beforeImageUrl = null;
@@ -148,6 +150,7 @@ export default function CreateFaultPage() {
   };
 
   // Retrieves the user's current coordinates and resolves them to a readable address.
+  // This is used to automatically fill the fault location information.
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
       toast.error("Geolocation is not supported by this browser.");
@@ -196,7 +199,7 @@ export default function CreateFaultPage() {
     }
   }, []);
 
-  // Resets the form fields while preserving the default initial values.
+  // Reset the fault creation form fields while preserving default default values.
   const handleCancel = () => {
     setFaultType("Cable Damage");
     setStatus("Pending");
@@ -206,7 +209,8 @@ export default function CreateFaultPage() {
     setAfterImage(null);
   };
 
-  // Submits the completed fault report to the backend API.
+  // Submit the completed fault report to the backend API.
+  // Includes optional image uploads and session-based authentication.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
