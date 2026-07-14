@@ -6,8 +6,8 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-// RegisterPage manages user registration, input validation, and account creation.
-// It supports both technician and admin roles and navigates users to login after success.
+// RegisterPage manages public technician registration and account creation.
+// New registrations are submitted for admin approval before first login.
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -15,7 +15,6 @@ export default function RegisterPage() {
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState("technician");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -50,12 +49,11 @@ export default function RegisterPage() {
         email,
         employeeId: employeeId.trim(),
         password,
-        role,
       });
 
       console.log("Register response:", res.data);
 
-      toast.success("Registration successful! Please login");
+      toast.success("Registration submitted. Wait for admin approval before logging in");
       
       // Clear form
       setFirstName("");
@@ -144,23 +142,6 @@ export default function RegisterPage() {
             placeholder="Enter your employee ID"
             className="w-full h-[42px] mt-1 mb-4 px-3 rounded-md bg-white/20 text-white placeholder-white outline-none"
           />
-
-          {/* ROLE */}
-          <label className="text-white flex items-center gap-2 text-sm md:text-base">
-            Role
-          </label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full h-[42px] mt-1 mb-4 px-3 rounded-md bg-white/20 text-white outline-none"
-          >
-            <option value="technician" className="text-sky-950">
-              Technician
-            </option>
-            <option value="admin" className="text-sky-950">
-              Admin
-            </option>
-          </select>
 
           {/* PASSWORD */}
           <label className="text-white flex items-center gap-2 text-sm md:text-base">
