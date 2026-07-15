@@ -139,7 +139,7 @@ export default function LoginPage() {
           <p className="text-center text-xs md:text-sm text-white mt-4">
             Don’t have an account?{" "}
             <Link to="/signup" className="text-cyan-400 font-semibold">
-              HERE
+              Register HERE
             </Link>
           </p>
 
