@@ -2,7 +2,7 @@ import { BsKeyboard, BsEye, BsEyeSlash } from "react-icons/bs";
 import { GrGoogle } from "react-icons/gr";
 import { MdEmail } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
@@ -12,8 +12,99 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleReady, setIsGoogleReady] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const googleClientId =
+    import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+  function handleSuccessfulLogin(res, successMessage) {
+    localStorage.setItem("user", JSON.stringify(res.data.user));
+    localStorage.setItem("token", res.data.token);
+    toast.success(successMessage);
+
+    if (res.data.user.role === "admin") {
+      navigate("/admin/dashboard");
+    } else if (res.data.user.role === "technician") {
+      navigate("/createFault");
+    } else {
+      navigate("/");
+    }
+  }
+
+  const handleGoogleLogin = async (response) => {
+    if (!response?.credential) {
+      toast.error("Google sign-in failed. Please try again.");
+      return;
+    }
+
+    setIsGoogleLoading(true);
+    try {
+      const res = await axios.post("http://localhost:5000/api/users/google-login", {
+        credential: response.credential,
+      });
+
+      handleSuccessfulLogin(res, `Welcome ${res.data.user.firstName}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Google login failed");
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    function initializeGoogle() {
+      if (!isMounted || !window.google?.accounts?.id || !googleClientId) {
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleLogin,
+      });
+
+      setIsGoogleReady(true);
+    }
+
+    if (window.google?.accounts?.id) {
+      initializeGoogle();
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    const existingScript = document.querySelector(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener("load", initializeGoogle);
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initializeGoogle;
+      document.body.appendChild(script);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [googleClientId]);
+
+  function handleGoogleSignInClick() {
+    if (!isGoogleReady || !window.google?.accounts?.id) {
+      toast.error("Google sign-in is not ready yet. Please try again.");
+      return;
+    }
+
+    window.google.accounts.id.prompt();
+  }
+
 
   // Submits the sign-in form and stores the authenticated user session.
   async function handleLogin(e) {
@@ -29,23 +120,8 @@ export default function LoginPage() {
     
     try{
       const res = await axios.post("http://localhost:5000/api/users/login", { email, password });
-      
-      console.log("Login response:", res.data);
-      
-      // Store user data and token in localStorage
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      localStorage.setItem("token", res.data.token);
-      
-      toast.success("Login successful! Welcome " + res.data.user.firstName);
-      
-      // Redirect based on role
-      if (res.data.user.role === "admin") {
-        navigate("/admin/dashboard");
-      } else if (res.data.user.role === "technician") {
-        navigate("/createFault");
-      } else {
-        navigate("/");
-      }
+
+      handleSuccessfulLogin(res, "Login successful! Welcome " + res.data.user.firstName);
     } catch (error) {
       console.error("Login error:", error.response?.data || error.message);
       toast.error(error.response?.data?.message || "Login failed. Please check your credentials.");
@@ -130,9 +206,14 @@ export default function LoginPage() {
           </button>
 
           {/* GOOGLE */}
-          <button className="w-full mt-3 h-[45px] bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={handleGoogleSignInClick}
+            disabled={!isGoogleReady || isGoogleLoading}
+            className="w-full mt-3 h-[45px] bg-blue-600 hover:bg-blue-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2"
+          >
             <GrGoogle />
-            Sign in with Google
+            {isGoogleLoading ? "Signing in..." : "Sign in with Google"}
           </button>
 
           {/* SIGNUP */}

@@ -4,6 +4,8 @@ import CreateFaultPage from '../pages/createFaultPage'
 import HomePage from '../pages/homePage'
 import LoginPage from '../pages/loginPage'
 import RegisterPage from '../pages/registerPage'
+import ForgotPasswordPage from '../pages/forgotPasswordPage'
+import ResetPasswordPage from '../pages/resetPasswordPage'
 import { Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import './App.css'
@@ -53,6 +55,8 @@ function App() {
             <Route path='/' element={<HomePage />} />
             <Route path='/signin' element={<LoginPage />} />
             <Route path='/signup' element={<RegisterPage />} />
+            <Route path='/forget-password' element={<ForgotPasswordPage />} />
+            <Route path='/reset-password/:token' element={<ResetPasswordPage />} />
             
             {/* Technician Routes */}
             <Route 
