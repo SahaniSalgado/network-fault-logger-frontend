@@ -195,7 +195,7 @@ export default function UserRecords() {
   );
 
   return (
-    <div className="p-6 text-white">
+    <div className="p-3 text-white md:p-6">
       <h1 className="text-3xl font-bold mb-6">User Management</h1>
       <p className="text-white/70 mt-2 mb-6">
         Monitor and manage user records in the system.
@@ -214,7 +214,38 @@ export default function UserRecords() {
         ) : pendingTechnicians.length === 0 ? (
           <p className="p-5 text-white/70">No pending technician registrations.</p>
         ) : (
-          <table className="w-full text-sm">
+          <>
+            <table className="w-full text-sm md:hidden">
+              <thead className="bg-white/10 text-white/80">
+                <tr>
+                  <th className="p-3 text-left">Employee ID</th>
+                  <th className="p-3 text-left">Name</th>
+                  <th className="p-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingTechnicians.map((user) => (
+                  <tr
+                    key={user._id}
+                    className="border-t border-white/10 hover:bg-white/5 transition"
+                  >
+                    <td className="p-3 font-medium">{user.employeeId || "-"}</td>
+                    <td className="p-3 font-medium">{formatName(user)}</td>
+                    <td className="p-3 text-center">
+                      <button
+                        onClick={() => approveUser(user._id)}
+                        disabled={approvingId === user._id}
+                        className="bg-emerald-500/20 hover:bg-emerald-500 disabled:bg-gray-500/40 disabled:cursor-not-allowed text-white px-4 py-1 rounded-lg transition"
+                      >
+                        {approvingId === user._id ? "Approving..." : "Approve"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <table className="hidden w-full text-sm md:table">
             <thead className="bg-white/10 text-white/80">
               <tr>
                 <th className="p-3 text-left">Employee ID</th>
@@ -244,7 +275,8 @@ export default function UserRecords() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </>
         )}
       </div>
 
@@ -252,7 +284,41 @@ export default function UserRecords() {
         {loading ? (
           <p className="p-5 text-white/70">Loading users...</p>
         ) : (
-          <table className="w-full text-sm">
+          <>
+            <table className="w-full text-sm md:hidden">
+              <thead className="bg-white/10 text-white/80">
+                <tr>
+                  <th className="p-3 text-left">Employee ID</th>
+                  <th className="p-3 text-left">Name</th>
+                  <th className="p-3 text-left">Role</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {users.map((user) => (
+                  <tr
+                    key={user._id}
+                    className="border-t border-white/10 hover:bg-white/5 transition"
+                  >
+                    <td className="p-3 font-medium">{user.employeeId || "-"}</td>
+                    <td className="p-3 font-medium">{formatName(user)}</td>
+                    <td className="p-3">
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs ${
+                          user.role === "admin"
+                            ? "bg-purple-500/20 text-purple-200"
+                            : "bg-blue-500/20 text-blue-200"
+                        }`}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <table className="hidden w-full text-sm md:table">
             <thead className="bg-white/10 text-white/80">
               <tr>
                 <th className="p-3 text-left">Employee ID</th>
@@ -312,7 +378,8 @@ export default function UserRecords() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </>
         )}
       </div>
 

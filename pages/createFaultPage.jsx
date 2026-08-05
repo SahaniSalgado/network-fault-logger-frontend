@@ -1,4 +1,4 @@
-﻿import { BiNetworkChart } from "react-icons/bi";
+﻿import { BiCamera, BiNetworkChart } from "react-icons/bi";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -455,7 +455,7 @@ export default function CreateFaultPage() {
         <div className="flex items-center">
           <img src="/SLTLogo.png" alt="SLT Mobitel Logo" className="h-11.25" />
         </div>
-        <div className="text-white font-semibold text-lg flex items-center gap-2">
+        <div className="hidden text-white font-semibold text-lg items-center gap-2 md:flex">
           <BiNetworkChart /> NF Logger System
         </div>
         <div className="flex items-center gap-3">
@@ -478,8 +478,8 @@ export default function CreateFaultPage() {
         </div>
       </nav>
 
-      <div className="w-full flex-1 pt-27.5 px-6 pb-10">
-        <div className="mx-10 border-b border-white/15 pb-2 flex items-center gap-6">
+      <div className="w-full flex-1 pt-27.5 px-3 pb-10 sm:px-6">
+        <div className="mx-2 border-b border-white/15 pb-2 flex items-center gap-6 sm:mx-10">
           <button
             type="button"
             onClick={() => setActiveTab("log")}
@@ -506,10 +506,10 @@ export default function CreateFaultPage() {
 
         {activeTab === "log" ? (
           <>
-            <h1 className="text-3xl font-bold text-white mx-10 mt-6">Create Fault Record</h1>
-            <p className="text-white/70 mt-2 mx-10">Submit network fault repair information</p>
+            <h1 className="text-3xl font-bold text-white mx-2 mt-6 sm:mx-10">Create Fault Record</h1>
+            <p className="text-white/70 mt-2 mx-2 sm:mx-10">Submit network fault repair information</p>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 mx-10">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 mx-2 sm:mx-10">
               <div className="lg:col-span-2 flex flex-col gap-8">
                 <div className="bg-white/10 p-6 rounded-3xl">
                   <h2 className="text-white text-2xl mb-5">Fault Details</h2>
@@ -585,11 +585,11 @@ export default function CreateFaultPage() {
                         <button
                           type="button"
                           onClick={() => openCamera("before")}
-                          className="px-3 py-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 transition"
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 transition"
                         >
-                          Capture with Camera
+                          <BiCamera size={18} aria-hidden="true" />
+                          <span>Capture</span>
                         </button>
-                        <span className="text-xs text-white/50">Phone will ask camera permission</span>
                       </div>
                     </div>
                     <div>
@@ -622,11 +622,11 @@ export default function CreateFaultPage() {
                         <button
                           type="button"
                           onClick={() => openCamera("after")}
-                          className="px-3 py-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 transition"
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-cyan-500 text-white hover:bg-cyan-600 transition"
                         >
-                          Capture with Camera
+                          <BiCamera size={18} aria-hidden="true" />
+                          <span>Capture</span>
                         </button>
-                        <span className="text-xs text-white/50">Phone will ask camera permission</span>
                       </div>
                     </div>
                   </div>
@@ -692,7 +692,7 @@ export default function CreateFaultPage() {
             </form>
           </>
         ) : (
-          <div className="mt-8 mx-10 space-y-4">
+          <div className="mt-8 mx-2 space-y-4 sm:mx-10">
           
 
             {inProgressLoading ? (
@@ -722,21 +722,37 @@ export default function CreateFaultPage() {
                       onClick={() => setExpandedFaultId(isExpanded ? null : fault._id)}
                       className="w-full flex items-center justify-between gap-4"
                     >
-                      <div className="text-left">
+                      <div className="text-left md:hidden">
                         <p className="text-lg font-semibold text-white">
                           {fault.faultType || "Unknown fault"}
                         </p>
-                        <p className="mt-1 text-white/75">
-                          {fault.location?.locationName || "Location not available"}
-                        </p>
                       </div>
 
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3 md:hidden">
+                        <span className="rounded-full bg-amber-500/20 px-3 py-1.5 text-amber-200 text-xs font-semibold">
+                          In progress
+                        </span>
+                        <span className="text-white/85 text-sm font-medium">
+                          {isExpanded ? "Hide" : "View"}
+                        </span>
+                      </div>
+
+                      <div className="hidden items-center gap-4 md:flex">
+                        <div className="text-left">
+                          <p className="text-lg font-semibold text-white">
+                            {fault.faultType || "Unknown fault"}
+                          </p>
+                          <p className="mt-1 text-white/75">
+                            {fault.location?.locationName || "Location not available"}
+                          </p>
+                        </div>
+
                         <span className="rounded-full bg-amber-500/20 px-4 py-2 text-amber-200 text-sm font-semibold">
                           In progress
                         </span>
-                        <span className="text-white/70 text-2xl">{isExpanded ? "⌃" : "⌄"}</span>
                       </div>
+
+                      <span className="text-white/70 text-2xl">{isExpanded ? "⌃" : "⌄"}</span>
                     </button>
 
                     {isExpanded && (
@@ -784,9 +800,10 @@ export default function CreateFaultPage() {
                             <button
                               type="button"
                               onClick={() => openCamera(`complete-after:${fault._id}`)}
-                              className="rounded-xl bg-cyan-500 px-4 py-2 text-white hover:bg-cyan-600"
+                              className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-white hover:bg-cyan-600"
                             >
-                              Capture with Camera
+                              <BiCamera size={18} aria-hidden="true" />
+                              <span>Capture</span>
                             </button>
 
                             <label
@@ -808,7 +825,7 @@ export default function CreateFaultPage() {
                             rows="4"
                             value={completionNotes[fault._id] || ""}
                             onChange={(e) => setCompletionNote(fault._id, e.target.value)}
-                            placeholder="Add repair note (what was fixed, parts replaced, or checks performed)..."
+                            placeholder="Add repair note"
                             className="mt-4 w-full rounded-xl bg-white/10 p-3 text-white outline-none"
                           />
 

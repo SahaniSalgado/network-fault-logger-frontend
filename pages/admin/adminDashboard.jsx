@@ -112,7 +112,7 @@ export default function AdminDashboard() {
   }, []);
 
   return (
-    <div className="w-full min-h-screen p-8 text-white">
+    <div className="w-full min-h-screen p-3 text-white md:p-8">
 
       {/* HEADER */}
       <div className="mb-8">

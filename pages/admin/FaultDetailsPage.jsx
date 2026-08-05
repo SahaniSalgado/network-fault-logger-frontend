@@ -58,7 +58,7 @@ export default function FaultDetailsPage() {
 
   if (loading) {
     return (
-      <div className="w-full min-h-screen p-6 text-white">
+      <div className="w-full min-h-screen p-3 text-white md:p-6">
         <p className="text-white/70">Loading fault details...</p>
       </div>
     );
@@ -66,7 +66,7 @@ export default function FaultDetailsPage() {
 
   if (!fault) {
     return (
-      <div className="w-full min-h-screen p-6 text-white">
+      <div className="w-full min-h-screen p-3 text-white md:p-6">
         <button
           onClick={() => navigate(-1)}
           className="mb-6 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
@@ -91,7 +91,7 @@ export default function FaultDetailsPage() {
   const hasCoordinates = fault.location?.latitude && fault.location?.longitude;
 
   return (
-    <div className="w-full min-h-screen p-6 text-white">
+    <div className="w-full min-h-screen p-3 text-white md:p-6">
       <button
         onClick={() => navigate(-1)}
         className="mb-6 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20"

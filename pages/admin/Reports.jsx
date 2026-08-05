@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
+import { FaFilter } from "react-icons/fa";
 import "leaflet/dist/leaflet.css";
 
 const API_BASE = "http://localhost:5000/api";
@@ -131,6 +132,8 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedType, setSelectedType] = useState(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const mobileFilterRef = useRef(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [quickRange, setQuickRange] = useState("all");
@@ -157,6 +160,17 @@ export default function Reports() {
     };
 
     fetchFaults();
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (mobileFilterRef.current && !mobileFilterRef.current.contains(event.target)) {
+        setShowMobileFilters(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const parsedStartDate = useMemo(() => parseFilterDateInput(startDate), [startDate]);
@@ -413,12 +427,92 @@ export default function Reports() {
   };
 
   return (
-    <div className="w-full min-h-screen p-8 text-white">
+    <div className="w-full min-h-screen p-3 text-white md:p-8">
       <div className="mb-8">
         <h1 className="text-4xl font-bold">Reports & Analytics</h1>
        
 
-        <div className="mt-5 rounded-3xl border border-white/15 bg-white/5 p-4 backdrop-blur-sm">
+        <div className="relative mt-5 min-w-0 md:hidden" ref={mobileFilterRef}>
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className="flex w-full items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-left text-sm font-medium text-white transition hover:bg-white/15"
+          >
+            <FaFilter className="text-xs" aria-hidden="true" />
+            <span>Filter options</span>
+          </button>
+
+          {showMobileFilters && (
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 w-full max-w-full space-y-3 overflow-hidden rounded-2xl border border-white/15 bg-slate-950/95 p-4 shadow-xl">
+              <label className="block space-y-2 text-sm text-white/80">
+                <span className="text-xs font-semibold uppercase tracking-wide text-white/60">Quick range</span>
+                <select
+                  value={quickRange}
+                  onChange={(event) => applyQuickRange(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white outline-none"
+                >
+                  <option className="text-sky-950" value="today">Today</option>
+                  <option className="text-sky-950" value="last7">Last 7 days</option>
+                  <option className="text-sky-950" value="last30">Last 30 days</option>
+                  <option className="text-sky-950" value="all">All time</option>
+                </select>
+              </label>
+
+              <label className="block space-y-2 text-sm text-white/80">
+                <span className="text-xs font-semibold uppercase tracking-wide text-white/60">From</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  aria-label="Start date"
+                  max={endDate || undefined}
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    setQuickRange("custom");
+                  }}
+                  className="h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white outline-none"
+                />
+              </label>
+
+              <label className="block space-y-2 text-sm text-white/80">
+                <span className="text-xs font-semibold uppercase tracking-wide text-white/60">To</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  aria-label="End date"
+                  min={startDate || undefined}
+                  onChange={(event) => {
+                    setEndDate(event.target.value);
+                    setQuickRange("custom");
+                  }}
+                  className="h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white outline-none"
+                />
+              </label>
+
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setShowMobileFilters(false)}
+                  className="h-11 flex-1 rounded-xl bg-emerald-500/20 px-4 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/30"
+                >
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    applyQuickRange("all");
+                    setShowMobileFilters(false);
+                  }}
+                  disabled={!activeDateFilter}
+                  className="h-11 flex-1 rounded-xl border border-white/20 px-4 text-sm text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 hidden rounded-3xl border border-white/15 bg-white/5 p-4 backdrop-blur-sm md:block">
           <div className="flex items-center gap-3 overflow-x-auto pb-2">
             {[
               { key: "today", label: "Today" },
